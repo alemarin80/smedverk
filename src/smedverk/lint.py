@@ -72,4 +72,11 @@ def lint(text: str, baseline: str | None = None) -> list[str]:
         for s in HUMAN_OWNED:
             if " ".join(before.get(s, "").split()) != " ".join(secs.get(s, "").split()):
                 errors.append(f"'## {s}' was changed; it is human-owned")
+        # Decisions already in the spec when the stage started must survive every rewrite word for word. The agent may add
+        # decisions; if it disagrees with one it must raise an open question with a recommendation instead of dropping it.
+        now = " ".join(secs.get("Decisions", "").split())
+        for d in re.split(r"(?m)^- ", before.get("Decisions", ""))[1:]:
+            d = " ".join(d.split())
+            if d and not re.match(r"(?i)none\b", d) and d not in now:
+                errors.append(f"a decision from before was changed or dropped (keep it verbatim, or raise an open question): {d[:80]}")
     return errors

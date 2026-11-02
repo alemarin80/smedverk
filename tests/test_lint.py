@@ -65,3 +65,17 @@ def test_approved_ids_frozen():
     added = approved.replace("- **AC-2b**", "- **AC-3** [unit] New.\n- **AC-2b**")
     assert lint(added, baseline=approved) == []  # appending new IDs is fine
     assert lint(renumbered, baseline=GOOD) == []  # drafts may renumber
+
+
+def test_earlier_decisions_must_survive_a_rewrite():
+    base = GOOD.replace("- None needed.", "- A day ends at 02:00.\n  - second line of it\n- Meals are four.")
+    kept = base.replace("- Meals are four.", "- Meals are four.\n- A new decision by the agent.")
+    assert lint(kept, base) == []
+    dropped = base.replace("- A day ends at 02:00.\n  - second line of it\n", "- A day ends at midnight.\n")
+    errs = lint(dropped, base)
+    assert any("decision from before" in e and "02:00" in e for e in errs)
+
+
+def test_no_decision_check_without_a_baseline_or_for_the_template():
+    assert lint(GOOD) == []
+    assert lint(GOOD.replace("- None needed.", "- Something else."), GOOD) == []   # a "none" placeholder is not a decision
