@@ -90,6 +90,7 @@ def main() -> None:
     ru.add_argument("--yes", action="store_true", help="approve the spec automatically (for small changes)")
     ru.add_argument("--review", action=argparse.BooleanOptionalAction, default=None)
     ru.add_argument("--model", help="model for the test and coder stages (default: Sonnet)")
+    ru.add_argument("--spec-model", help="model for the spec stage (default: Opus); e.g. claude-sonnet-5-5 to compare cost")
     ru.add_argument("--no-commit", action="store_true", help="leave the result uncommitted")
     ru.add_argument("--no-install", action="store_true", help="don't install the app on the phone at the end")
     ru.add_argument("--push", action="store_true", help="also push the feature branch to origin (never automatic)")
@@ -160,7 +161,7 @@ def main() -> None:
     elif a.cmd == "run":
         from .run import print_result, run_all
         path = _path(a.spec)
-        result = asyncio.run(run_all(path, auto_approve=a.yes, review=a.review, models={"test": a.model, "code": a.model} if a.model else None))
+        result = asyncio.run(run_all(path, auto_approve=a.yes, review=a.review, models={**({"test": a.model, "code": a.model} if a.model else {}), **({"spec": a.spec_model} if a.spec_model else {})} or None))
         print_result(path, result)
         if result["outcome"] == "done":
             from . import docs
