@@ -2,6 +2,7 @@
 
   smedverk init [path]            set up a product repo: smedverk.toml, lock check, pre-push hook, CI file
   smedverk eval freeze|list|dashboard   frozen tickets (copies of approved specs) and a metrics page from the run logs
+  smedverk defer specs/001-...md AC-15   move a criterion of a draft spec to the product TODO.md (and renumber)
   smedverk new 003 "Play video"   create specs/003-play-video.md; you write Goal + Out of scope
   smedverk spec specs/003-...md   spec agent -> lint -> reviewer -> revise (<=2) -> your approval
   smedverk review specs/002-...md reviewer only; prints findings
@@ -95,6 +96,7 @@ def main() -> None:
     ru.add_argument("--pr", action="store_true", help="push the branch and open a PR (needs a remote and gh)")
     am = sub.add_parser("amend"); am.add_argument("spec")
     sub.add_parser("install")
+    df = sub.add_parser("defer"); df.add_argument("spec"); df.add_argument("acs", nargs="+", metavar="AC-N")
     ev = sub.add_parser("eval"); evs = ev.add_subparsers(dest="eval_cmd", required=True)
     evs.add_parser("freeze").add_argument("spec")
     evs.add_parser("list")
@@ -120,6 +122,14 @@ def main() -> None:
         done, skipped = init(Path(a.path), a.description)
         print("\n".join(f"created  {f}" for f in done) + ("\n" if done else "") + "\n".join(f"kept     {f} (already there)" for f in skipped))
         print("next: edit smedverk.toml and ci.yml for your stack, then run scripts/install-hooks.sh")
+        sys.exit(0)
+
+    if a.cmd == "defer":
+        from .defer import defer
+        try:
+            print("\n".join(defer(_path(a.spec), a.acs, REPO / "TODO.md")))
+        except ValueError as e:
+            sys.exit(str(e))
         sys.exit(0)
 
     if a.cmd == "eval":

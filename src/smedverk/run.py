@@ -120,7 +120,9 @@ async def run_all(spec: Path, auto_approve: bool = False, review: bool | None = 
         write_status(spec, "spec")
         s = await spec_pipeline(spec, m["spec"], m["review"])
         if s["final_verdict"] != "pass":
-            return finish("stopped", "spec", "the spec needs your attention: " + "; ".join(f["problem"][:120] for f in s["open_findings"][:3]))
+            blockers = sorted({f["criterion"] for f in s["open_findings"] if f.get("severity") == "blocker" and re.fullmatch(r"AC-\d+", f.get("criterion", ""))})
+            hint = f" To build it later instead: smedverk defer {spec.name} {' '.join(blockers)}" if blockers else ""
+            return finish("stopped", "spec", "the spec needs your attention: " + "; ".join(f["problem"][:120] for f in s["open_findings"][:3]) + hint)
         counts = tag_counts(spec.read_text())
         print(f"\nSpec ready ({sum(counts.values())} criteria {counts}):\n{spec_summary(spec.read_text())}")
         if not auto_approve:
