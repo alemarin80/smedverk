@@ -1,5 +1,6 @@
 """smedverk CLI (run from anywhere; paths are relative to the Sindri repo root).
 
+  smedverk init [path]            set up a product repo: smedverk.toml, lock check, pre-push hook, CI file
   smedverk new 003 "Play video"   create specs/003-play-video.md; you write Goal + Out of scope
   smedverk spec specs/003-...md   spec agent -> lint -> reviewer -> revise (<=2) -> your approval
   smedverk review specs/002-...md reviewer only; prints findings
@@ -93,6 +94,7 @@ def main() -> None:
     ru.add_argument("--pr", action="store_true", help="push the branch and open a PR (needs a remote and gh)")
     am = sub.add_parser("amend"); am.add_argument("spec")
     sub.add_parser("install")
+    ini = sub.add_parser("init"); ini.add_argument("path", nargs="?", default="."); ini.add_argument("--description", default="")
     sub.add_parser("listen")
     sub.add_parser("status")
     co = sub.add_parser("cost"); co.add_argument("spec", nargs="?")
@@ -108,6 +110,13 @@ def main() -> None:
         shown = f"about ${est:.2f}" if est is not None else "unknown (no earlier runs), up to ~$10"
         if input(f"smedverk {a.cmd}: estimated cost {shown} (API-equivalent, counts against your quota). Continue? [y/N] ").strip().lower() != "y":
             sys.exit("cancelled")
+    if a.cmd == "init":
+        from .init import init
+        done, skipped = init(Path(a.path), a.description)
+        print("\n".join(f"created  {f}" for f in done) + ("\n" if done else "") + "\n".join(f"kept     {f} (already there)" for f in skipped))
+        print("next: edit smedverk.toml and ci.yml for your stack, then run scripts/install-hooks.sh")
+        sys.exit(0)
+
     if a.cmd in ("spec", "review", "tests", "code", "run"):
         _load_key()
         print("auth: API key" if os.environ.get("ANTHROPIC_API_KEY") else "auth: Claude Code login (cost figures are estimates)")
