@@ -399,3 +399,15 @@ def test_push_branch_pushes_only_that_branch(tmp_path, monkeypatch):
     assert g.push_branch("spec-009-x") == "pushed spec-009-x"
     assert sh(remote, "git", "branch", "--list").split() == ["spec-009-x"]
     monkeypatch.setattr(g.runner, "REPO", tmp_path / "work2")
+
+
+def test_amended_criterion_without_tests_counts_as_covered(tmp_path):
+    from smedverk.testcheck import check
+    spec = tmp_path / "005-x.md"
+    spec.write_text("# 5: X\n\n## Acceptance criteria\n- **AC-1** [unit] Does a thing.\n- **AC-2** [unit] Old rule. _(amended by spec 006)_\n")
+    tests = tmp_path / "t"
+    tests.mkdir()
+    (tests / "A.kt").write_text("class A { @Test fun ac1_works() {} }\n")
+    assert check(spec, tests) == []
+    spec.write_text(spec.read_text().replace(" _(amended by spec 006)_", ""))
+    assert any("AC-2" in e for e in check(spec, tests))

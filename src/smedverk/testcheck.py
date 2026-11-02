@@ -32,7 +32,9 @@ def check(spec_path: Path, test_dir: Path) -> list[str]:
     testable = {i for i, tag in crit if tag in ("unit", "ui")}
     manual = {i for i, tag in crit if tag == "manual"}
     found = find_test_ids(test_dir)
-    if missing := sorted(testable - found.keys(), key=_order):
+    # a criterion marked "_(amended by spec N)_" lost its tests on purpose; the amending spec's tests cover it now
+    amended = set(re.findall(r"^- \*\*(AC-\w+)\*\* \[\w+\] .*_\(amended by spec \w+\)_$", spec_path.read_text(), re.M))
+    if missing := sorted(testable - found.keys() - amended, key=_order):
         errors.append(f"criteria with no test (name tests acN_...): {missing}")
     if unknown := sorted(found.keys() - testable, key=_order):
         errors.append(f"tests cite criteria that are not [unit]/[ui] in the spec: {unknown}")
