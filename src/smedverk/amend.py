@@ -148,10 +148,14 @@ def apply(spec: Path) -> list[str]:
     for old, items in by_spec.items():
         num = old.name.split("-")[0]
         for a in items:
-            for f in sorted({f for f, _ in a.tests}):
+            for f in sorted({f for f, _ in a.tests if f.exists()}):
                 new_src, removed = remove_test_functions(f.read_text(), a.ac)
-                f.write_text(new_src)
                 done += [f"removed {t} from {f.name}" for t in removed]
+                if f.name.endswith("Test.kt") and "@Test" not in new_src:
+                    f.unlink()  # an empty test class would fail the runner (no @Test methods)
+                    done.append(f"deleted {f.name} (no tests left)")
+                else:
+                    f.write_text(new_src)
             text = old.read_text()
             mark = f" _(amended by spec {spec.name.split('-')[0]})_"
             text = re.sub(rf"^(- \*\*{re.escape(a.ac)}\*\* \[\w+\] .*?)(?:{re.escape(mark)})?$", lambda m: m.group(1) + mark, text, count=1, flags=re.M)
