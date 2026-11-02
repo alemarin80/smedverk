@@ -151,7 +151,7 @@ async def spec_pipeline(path: Path, author_model: str = AUTHOR_MODEL, review_mod
         "duration_s": round(sum(r.get("duration_ms") or 0 for r in records) / 1000, 1),
         "rounds": rounds,
     }
-    RUNS.mkdir(exist_ok=True)
+    RUNS.mkdir(parents=True, exist_ok=True)
     (RUNS / f"{dt.datetime.now():%Y%m%d-%H%M%S}-pipeline-spec-{path.stem}.json").write_text(dump_json(summary))
     return summary
 

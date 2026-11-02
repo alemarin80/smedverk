@@ -62,7 +62,7 @@ def lock_files(spec_path: Path, test_dir: Path) -> list[Path]:
 
 
 def write_lock(spec_path: Path, test_dir: Path) -> Path:
-    LOCKS.mkdir(exist_ok=True)
+    LOCKS.mkdir(parents=True, exist_ok=True)
     data = {"spec": spec_path.name, "files": {str(f.relative_to(REPO)): _sha(f) for f in lock_files(spec_path, test_dir)}}
     out = LOCKS / f"{spec_path.stem}.json"
     out.write_text(json.dumps(data, indent=2) + "\n")

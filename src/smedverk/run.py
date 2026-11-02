@@ -52,7 +52,7 @@ STATUS = "status.json"
 def write_status(spec: Path, stage: str, state: str = "running", note: str = "") -> None:
     """runs/status.json: what a long run is doing right now (read it with `smedverk status`)."""
     import datetime as dt
-    RUNS.mkdir(exist_ok=True)
+    RUNS.mkdir(parents=True, exist_ok=True)
     (RUNS / STATUS).write_text(json.dumps({"spec": spec.name, "stage": stage, "state": state, "note": note,
                                            "updated": dt.datetime.now().isoformat(timespec="seconds")}, indent=2))
 

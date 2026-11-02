@@ -148,7 +148,7 @@ async def run_stage(stage: Stage, task: str, model: str = DEFAULT_MODEL, cwd: Pa
     if result:
         from .cost import tokens_line
         print(f"  [{stage.name}] done · ${result.total_cost_usd or 0:.2f} (API-equivalent) · {tokens_line(result.usage)}")
-    RUNS.mkdir(exist_ok=True)
+    RUNS.mkdir(parents=True, exist_ok=True)
     out = RUNS / f"{started:%Y%m%d-%H%M%S}-{stage.name}{('-' + log_name) if log_name else ''}.json"
     out.write_text(dump_json(record))
     return record
