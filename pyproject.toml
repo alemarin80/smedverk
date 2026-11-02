@@ -1,0 +1,18 @@
+[project]
+name = "smedverk"
+version = "0.1.0"
+description = "AI software factory that builds Sindri: spec -> tests -> plan -> code -> review."
+requires-python = ">=3.12"
+dependencies = ["claude-agent-sdk"]
+
+[project.scripts]
+smedverk = "smedverk.cli:main"
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[dependency-groups]
+dev = [
+    "pytest>=9.2.0",
+]

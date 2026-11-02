@@ -1,0 +1,242 @@
+"""smedverk CLI (run from anywhere; paths are relative to the Sindri repo root).
+
+  smedverk new 003 "Play video"   create specs/003-play-video.md; you write Goal + Out of scope
+  smedverk spec specs/003-...md   spec agent -> lint -> reviewer -> revise (<=2) -> your approval
+  smedverk review specs/002-...md reviewer only; prints findings
+  smedverk lint specs/*.md        deterministic checks only (free)
+  smedverk tests specs/001-...md  test agent -> checks + test run -> reviewer -> revise (<=2) -> your approval
+  smedverk check-tests specs/001-...md   traceability checks + run the spec's tests (free)
+  smedverk approve-tests specs/001-...md YOU run this: locks the tests; CI rejects any later change
+  smedverk run specs/001-...md    the whole line: spec -> your OK -> tests (auto-lock) -> code -> commit on its own branch
+                                  (--no-commit to skip; --pr also pushes and opens a PR); stops only where a human is needed
+  smedverk amend specs/005-...md  apply the spec's `Amends: 002 AC-1` lines: removes those old tests, re-locks the old spec (asks first)
+  smedverk listen                 optional: take requests from a Telegram chat (off unless configured; docs/TELEGRAM.md)
+  smedverk install                install the last built APK on the connected phone (also the end of `run`)
+  smedverk status                 what a running (or the last) `run` is doing; a stopped run resumes where it left off
+  smedverk cost [spec-file-name]  what each spec has cost so far, by stage (from runs/; API-equivalent $)
+  smedverk code specs/001-...md   coder agent -> gate (tests, lint, APK) -> reviewer -> revise (<=2) -> your PR
+"""
+from __future__ import annotations
+
+import argparse
+import os
+import asyncio
+import re
+import sys
+from pathlib import Path
+
+from .lint import lint, tag_counts
+from .pipeline import AUTHOR_MODEL, CODE_MODEL, REVIEW_MODEL, TEST_MODEL, check_tests, code_pipeline, review, spec_pipeline, tests_pipeline
+from .runner import CFG, REPO
+
+KEY_FILE = Path.home() / ".config" / "smedverk" / "anthropic_key"
+
+
+def _load_key() -> None:
+    """Use ANTHROPIC_API_KEY if set, else read it from a private file. Never from the repo."""
+    if os.environ.get("ANTHROPIC_API_KEY") or not KEY_FILE.exists():
+        return
+    if KEY_FILE.stat().st_mode & 0o077:
+        sys.exit(f"{KEY_FILE} is readable by other users; run: chmod 600 {KEY_FILE}")
+    os.environ["ANTHROPIC_API_KEY"] = KEY_FILE.read_text().strip()
+
+SKELETON = """# {num}: {title}
+
+Status: draft
+
+## Goal
+<what the user can do after this ships>
+
+## Out of scope
+<explicit non-goals>
+
+## Acceptance criteria
+
+## Decisions
+
+## Open questions
+"""
+
+
+def _path(arg: str) -> Path:
+    p = Path(arg)
+    p = p if p.is_absolute() else (Path.cwd() / p if (Path.cwd() / p).exists() else REPO / p)
+    if not p.exists():
+        sys.exit(f"not found: {arg}")
+    return p.resolve()
+
+
+def _print_findings(findings: list[dict]) -> None:
+    for f in sorted(findings, key=lambda f: f["severity"] != "blocker"):
+        print(f"  {f['severity'].upper():7} {f['criterion']:8} {f['category']}: {f['problem']}\n          → {f['suggestion']}")
+
+
+def main() -> None:
+    sys.stdout.reconfigure(line_buffering=True)
+    p = argparse.ArgumentParser(prog="smedverk", description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    sub = p.add_subparsers(dest="cmd", required=True)
+    n = sub.add_parser("new"); n.add_argument("num"); n.add_argument("title")
+    s = sub.add_parser("spec"); s.add_argument("spec")
+    s.add_argument("--model", default=AUTHOR_MODEL); s.add_argument("--review-model", default=REVIEW_MODEL)
+    r = sub.add_parser("review"); r.add_argument("spec"); r.add_argument("--model", default=REVIEW_MODEL)
+    l = sub.add_parser("lint"); l.add_argument("specs", nargs="+")
+    t = sub.add_parser("tests"); t.add_argument("spec")
+    t.add_argument("--model", default=TEST_MODEL); t.add_argument("--review-model", default=REVIEW_MODEL)
+    t.add_argument("--review", action=argparse.BooleanOptionalAction, default=None, help="force the reviewer on/off (default: skipped for specs with <=5 criteria)")
+    ru = sub.add_parser("run"); ru.add_argument("spec")
+    ru.add_argument("--yes", action="store_true", help="approve the spec automatically (for small changes)")
+    ru.add_argument("--review", action=argparse.BooleanOptionalAction, default=None)
+    ru.add_argument("--model", help="model for the test and coder stages (default: Sonnet)")
+    ru.add_argument("--no-commit", action="store_true", help="leave the result uncommitted")
+    ru.add_argument("--no-install", action="store_true", help="don't install the app on the phone at the end")
+    ru.add_argument("--push", action="store_true", help="also push the feature branch to origin (never automatic)")
+    ru.add_argument("--pr", action="store_true", help="push the branch and open a PR (needs a remote and gh)")
+    am = sub.add_parser("amend"); am.add_argument("spec")
+    sub.add_parser("install")
+    sub.add_parser("listen")
+    sub.add_parser("status")
+    co = sub.add_parser("cost"); co.add_argument("spec", nargs="?")
+    k = sub.add_parser("code"); k.add_argument("spec")
+    k.add_argument("--model", default=CODE_MODEL); k.add_argument("--review-model", default=REVIEW_MODEL)
+    k.add_argument("--review", action=argparse.BooleanOptionalAction, default=None, help="force the reviewer on/off (default: skipped for specs with <=5 criteria)")
+    c = sub.add_parser("check-tests"); c.add_argument("spec")
+    ap = sub.add_parser("approve-tests"); ap.add_argument("spec")
+    a = p.parse_args()
+    if a.cmd in ("tests", "code") and sys.stdin.isatty() and not os.environ.get("SMEDVERK_YES"):
+        from .cost import estimate, load_runs
+        est = estimate(load_runs(), ["test", "review-tests"] if a.cmd == "tests" else ["code", "review-code"])
+        shown = f"about ${est:.2f}" if est is not None else "unknown (no earlier runs), up to ~$10"
+        if input(f"smedverk {a.cmd}: estimated cost {shown} (API-equivalent, counts against your quota). Continue? [y/N] ").strip().lower() != "y":
+            sys.exit("cancelled")
+    if a.cmd in ("spec", "review", "tests", "code", "run"):
+        _load_key()
+        print("auth: API key" if os.environ.get("ANTHROPIC_API_KEY") else "auth: Claude Code login (cost figures are estimates)")
+
+    if a.cmd == "new":
+        slug = re.sub(r"[^a-z0-9]+", "-", a.title.lower()).strip("-")
+        path = REPO / CFG.specs / f"{a.num}-{slug}.md"
+        if path.exists():
+            sys.exit(f"exists: {path.relative_to(REPO)}")
+        path.write_text(SKELETON.format(num=a.num, title=a.title))
+        print(path)
+
+    elif a.cmd == "run":
+        from .run import print_result, run_all
+        path = _path(a.spec)
+        result = asyncio.run(run_all(path, auto_approve=a.yes, review=a.review, models={"test": a.model, "code": a.model} if a.model else None))
+        print_result(path, result)
+        if result["outcome"] == "done":
+            from . import docs
+            print("FACTORY.md updated" if docs.update(path, result) else "FACTORY.md not found")
+        if result["outcome"] == "done" and not a.no_install:
+            from . import device
+            print("phone:", device.install())
+        if result["outcome"] == "done" and not a.no_commit:
+            from . import gitflow
+            try:
+                branch = gitflow.commit_run(path, result)
+                print(f"committed on branch {branch}" if branch else "nothing to commit")
+                if branch and a.pr:
+                    print("PR:", gitflow.open_pr(path, branch))
+                elif branch and a.push:
+                    print(gitflow.push_branch(branch))
+            except RuntimeError as e:
+                print(f"git step failed: {e}")
+        sys.exit(0 if result["outcome"] == "done" else 1)
+
+    elif a.cmd == "amend":
+        from . import amend
+        path = _path(a.spec)
+        pending, problems = amend.plan(path)
+        if problems:
+            sys.exit("; ".join(problems))
+        print(amend.describe(pending) or "nothing to amend")
+        if any(x.tests for x in pending):
+            if input("Approve changing those locked tests? [y/N] ").strip().lower() != "y":
+                sys.exit("cancelled")
+            print("\n".join(amend.apply(path)))
+
+    elif a.cmd == "listen":
+        from .chat import CONFIG, load_telegram
+        from .listen import listen
+        channel = load_telegram()
+        if channel is None:
+            sys.exit(f"Telegram is off. To turn it on, see docs/TELEGRAM.md (needs {CONFIG}).")
+        listen(channel)
+
+    elif a.cmd == "install":
+        from . import device
+        print(device.install())
+
+    elif a.cmd == "status":
+        from .run import read_status
+        print(read_status())
+
+    elif a.cmd == "cost":
+        from .cost import report
+        print(report(a.spec))
+
+    elif a.cmd == "lint":
+        bad = 0
+        for spec in a.specs:
+            path = _path(spec)
+            errs = lint(path.read_text())
+            print(f"{'ok  ' if not errs else 'FAIL'} {path.name}  {tag_counts(path.read_text())}")
+            for e in errs:
+                print(f"     - {e}")
+            bad += bool(errs)
+        sys.exit(1 if bad else 0)
+
+    elif a.cmd == "review":
+        path = _path(a.spec)
+        verdict, rec = asyncio.run(review(path, a.model))
+        print(f"\n{verdict['verdict'].upper()} · ${rec.get('cost_usd') or 0:.3f} · {(rec.get('duration_ms') or 0) / 1000:.0f}s")
+        _print_findings(verdict["findings"])
+
+    elif a.cmd == "spec":
+        path = _path(a.spec)
+        if "<what the user can do" in path.read_text():
+            sys.exit("Write the Goal and Out of scope first.")
+        s = asyncio.run(spec_pipeline(path, a.model, a.review_model))
+        print(f"\n{s['final_verdict']} · {s['revisions']} revision(s) · ${s['cost_usd']:.3f} · {s['duration_s']:.0f}s · {s['criteria_by_tag']}")
+        if s["open_findings"]:
+            _print_findings(s["open_findings"])
+        print(f"Review: git diff {path.relative_to(REPO)}  → set 'Status: approved' when happy")
+
+    elif a.cmd == "tests":
+        path = _path(a.spec)
+        if "Status: approved" not in path.read_text():
+            sys.exit("Spec must be approved first.")
+        s = asyncio.run(tests_pipeline(path, a.model, a.review_model, a.review))
+        print(f"\n{s['final_verdict']} · {s['revisions']} revision(s) · ${s['cost_usd']:.3f} · {s['duration_s']:.0f}s")
+        if s["passing_vs_stubs"]:
+            print(f"  pass against stubs (check these are 'must not happen' tests): {s['passing_vs_stubs']}")
+        if s["open_findings"]:
+            _print_findings(s["open_findings"])
+        print(f"Review the tests, then: smedverk approve-tests {path.relative_to(REPO)}")
+
+    elif a.cmd == "code":
+        s = asyncio.run(code_pipeline(_path(a.spec), a.model, a.review_model, a.review))
+        print(f"\n{s['final_verdict']} · {s['revisions']} revision(s) · ${s['cost_usd']:.3f} · {s['duration_s']:.0f}s · {len(s['changed_files'])} file(s)")
+        if s["open_findings"]:
+            _print_findings(s["open_findings"])
+        print("Review: git diff app/ gradle/  → commit and open the PR yourself")
+
+    elif a.cmd == "check-tests":
+        path = _path(a.spec)
+        errors, passing, summary = asyncio.run(check_tests(path))
+        print(summary)
+        print("\n".join(f"ERROR {e}" for e in errors) or "checks ok")
+        sys.exit(1 if errors else 0)
+
+    elif a.cmd == "approve-tests":
+        from .gradle import spec_num, test_dir
+        from .testcheck import check, write_lock
+        path = _path(a.spec)
+        if errs := check(path, REPO / test_dir(spec_num(path))):
+            sys.exit("Not approvable:\n" + "\n".join(errs))
+        print(f"locked: {write_lock(path, REPO / test_dir(spec_num(path))).relative_to(REPO)}  (commit it)")
+
+
+if __name__ == "__main__":
+    main()

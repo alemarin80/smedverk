@@ -1,0 +1,85 @@
+"""Product settings. A `smedverk.toml` in the product repo tells the factory how that product is built and tested.
+
+The factory finds the product by: $SMEDVERK_PRODUCT, else the nearest folder above the current directory that holds
+smedverk.toml, else (old single-repo layout) the folder around the factory. Every field has a default, so a missing
+file means "the original Sindri layout".
+"""
+from __future__ import annotations
+
+import os
+import tomllib
+from dataclasses import dataclass
+from pathlib import Path
+
+FILE = "smedverk.toml"
+
+
+@dataclass(frozen=True)
+class Config:
+    # [product]
+    description: str = "Sindri, an Android video file manager (Kotlin, Jetpack Compose)"
+    specs: str = "specs"
+    checklists: str = "checklists"
+    state: str = ".smedverk"                 # holds locks/, runs/
+    docs_log: str = "docs/BUILD-LOG.md"      # timeline and cost tables, updated after each successful run
+    # [tests]
+    package: str = "dev.sindri"
+    tests_dir: str = "app/src/test/java/dev/sindri/spec{num}"
+    tests_root: str = "app/src/test"
+    tests_glob: str = "*.kt"
+    tests_run: tuple = ("./gradlew", "testDebugUnitTest", "--tests", "{filter}", "--console=plain", "-q")
+    tests_results: str = "app/build/test-results/testDebugUnitTest"
+    env: tuple = (("JAVA_HOME", "~/.local/jdk"), ("ANDROID_HOME", "~/Android/Sdk"))
+    # [code]
+    src: str = "app/src/main"
+    stub_marker: str = r'TODO\("spec[^"]*"\)'
+    code_writable: tuple = ("app/src/main/*", "app/build.gradle.kts", "gradle/libs.versions.toml")
+    test_agent_writable: tuple = ("app/src/main/java/dev/sindri/*",)
+    gate: tuple = (("./gradlew", "lintDebug", "assembleDebug", "--console=plain", "-q"),)
+    commit_paths: tuple = ("app", "specs", "checklists")
+    # [install]
+    apk: str = "app/build/outputs/apk/debug/app-debug.apk"
+    app_id: str = "dev.sindri"
+    activity: str = ".MainActivity"
+
+    @property
+    def package_path(self) -> str:
+        return self.package.replace(".", "/")
+
+
+def find_product(factory_root: Path) -> Path:
+    if env := os.environ.get("SMEDVERK_PRODUCT"):
+        return Path(env).expanduser().resolve()
+    for d in [Path.cwd(), *Path.cwd().parents]:
+        if (d / FILE).exists():
+            return d
+    return factory_root.parent
+
+
+def _tuples(v):
+    return tuple(tuple(x) if isinstance(x, list) else x for x in v)
+
+
+def load(product: Path) -> Config:
+    f = product / FILE
+    if not f.exists():
+        return Config()
+    data = tomllib.loads(f.read_text())
+    flat: dict = {}
+    for section in ("product", "tests", "code", "install"):
+        flat.update(data.get(section, {}))
+    renames = {"description": "description", "run": "tests_run", "dir": "tests_dir", "root": "tests_root",
+               "glob": "tests_glob", "results": "tests_results", "writable": "code_writable"}
+    out: dict = {}
+    for k, v in flat.items():
+        k = renames.get(k, k)
+        if k == "env":
+            v = tuple(v.items()) if isinstance(v, dict) else tuple(v)
+        elif isinstance(v, list):
+            v = _tuples(v)
+        out[k] = v
+    known = {k: v for k, v in out.items() if k in Config.__dataclass_fields__}
+    unknown = set(out) - set(known)
+    if unknown:
+        raise SystemExit(f"{f}: unknown setting(s) {sorted(unknown)}")
+    return Config(**known)
