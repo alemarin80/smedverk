@@ -1,6 +1,7 @@
 """smedverk CLI (run from anywhere; paths are relative to the Sindri repo root).
 
   smedverk init [path]            set up a product repo: smedverk.toml, lock check, pre-push hook, CI file
+  smedverk eval freeze|list|dashboard   frozen tickets (copies of approved specs) and a metrics page from the run logs
   smedverk new 003 "Play video"   create specs/003-play-video.md; you write Goal + Out of scope
   smedverk spec specs/003-...md   spec agent -> lint -> reviewer -> revise (<=2) -> your approval
   smedverk review specs/002-...md reviewer only; prints findings
@@ -94,6 +95,10 @@ def main() -> None:
     ru.add_argument("--pr", action="store_true", help="push the branch and open a PR (needs a remote and gh)")
     am = sub.add_parser("amend"); am.add_argument("spec")
     sub.add_parser("install")
+    ev = sub.add_parser("eval"); evs = ev.add_subparsers(dest="eval_cmd", required=True)
+    evs.add_parser("freeze").add_argument("spec")
+    evs.add_parser("list")
+    evs.add_parser("dashboard")
     ini = sub.add_parser("init"); ini.add_argument("path", nargs="?", default="."); ini.add_argument("--description", default="")
     sub.add_parser("listen")
     sub.add_parser("status")
@@ -115,6 +120,19 @@ def main() -> None:
         done, skipped = init(Path(a.path), a.description)
         print("\n".join(f"created  {f}" for f in done) + ("\n" if done else "") + "\n".join(f"kept     {f} (already there)" for f in skipped))
         print("next: edit smedverk.toml and ci.yml for your stack, then run scripts/install-hooks.sh")
+        sys.exit(0)
+
+    if a.cmd == "eval":
+        from . import evals
+        if a.eval_cmd == "freeze":
+            try:
+                print("frozen:", evals.freeze(_path(a.spec)).relative_to(REPO))
+            except (FileExistsError, ValueError) as e:
+                sys.exit(str(e))
+        elif a.eval_cmd == "list":
+            print("\n".join(evals.tickets()) or "no frozen tickets")
+        else:
+            print(evals.write_dashboard())
         sys.exit(0)
 
     if a.cmd in ("spec", "review", "tests", "code", "run"):
