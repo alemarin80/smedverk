@@ -6,16 +6,49 @@ they cost, how many revisions they needed, and how often they passed.
 """
 from __future__ import annotations
 
+import datetime as dt
 import html
+import re
 import json
+import os
 import shutil
 import statistics
+import subprocess
+import sys
+import tempfile
+import time
 from collections import defaultdict
 from pathlib import Path
 
 from . import runner
 
-TICKETS = "evals/tickets"
+TICKETS = "evals/tickets"      # approved specs, frozen (the reference answer)
+INPUTS = "evals/inputs"        # what a human wrote before the spec stage: the input of a re-run, plus the commit to run it on
+RESULTS = "evals/results.jsonl"
+
+
+def _git(*args: str, cwd: Path | None = None) -> str:
+    r = subprocess.run(["git", *args], cwd=cwd or runner.REPO, capture_output=True, text=True)
+    return r.stdout.strip() if r.returncode == 0 else ""
+
+
+def _first_commit_of(name: str) -> str:
+    """The commit that first added specs/<name>: the human's draft, before any agent wrote criteria."""
+    out = _git("log", "--diff-filter=A", "--reverse", "--format=%H", "--", f"{runner.CFG.specs}/{name}")
+    return out.splitlines()[0] if out else ""
+
+
+def _strip_criteria(text: str) -> str:
+    keep, skip = [], False
+    for line in text.splitlines():
+        if line.startswith("## "):
+            skip = line.startswith("## Acceptance criteria")
+            if skip:
+                keep += [line, ""]
+                continue
+        if not skip:
+            keep.append(line)
+    return re.sub(r"^Status: \w+", "Status: draft", "\n".join(keep) + "\n", count=1, flags=re.M)
 
 
 def freeze(spec: Path) -> Path:
@@ -27,6 +60,15 @@ def freeze(spec: Path) -> Path:
     dest.parent.mkdir(parents=True, exist_ok=True)
     shutil.copyfile(spec, dest)
     dest.chmod(0o444)
+    # the re-run input: the spec as first committed (the human's draft), else the approved spec without its criteria
+    sha = _first_commit_of(spec.name)
+    draft = _git("show", f"{sha}:{runner.CFG.specs}/{spec.name}") if sha else ""
+    if "## Acceptance criteria" not in draft or re.search(r"^- \*\*AC-", draft, re.M):
+        draft = _strip_criteria(spec.read_text())
+    inp = runner.REPO / INPUTS
+    inp.mkdir(parents=True, exist_ok=True)
+    (inp / spec.name).write_text(draft if draft.endswith("\n") else draft + "\n")
+    (inp / f"{spec.stem}.json").write_text(json.dumps({"base": sha or _git("rev-parse", "HEAD")}) + "\n")
     return dest
 
 
@@ -84,3 +126,73 @@ def write_dashboard() -> Path:
     out = runner.REPO / runner.CFG.state / "dashboard.html"
     out.write_text(dashboard())
     return out
+
+
+# ---- controlled re-runs: the same frozen ticket through the spec stage on a chosen model ----
+
+def _run_spec(work: Path, spec: Path, model: str, review_model: str) -> dict:
+    env = {**os.environ, "SMEDVERK_PRODUCT": str(work), "SMEDVERK_YES": "1"}
+    p = subprocess.run([sys.executable, "-m", "smedverk.evalrun", str(spec), model, review_model],
+                       env=env, capture_output=True, text=True, timeout=1800)
+    for line in reversed(p.stdout.splitlines()):
+        if line.startswith("EVALRESULT "):
+            return json.loads(line[len("EVALRESULT "):])
+    raise RuntimeError("the spec stage produced no result: " + (p.stderr or p.stdout)[-300:])
+
+
+def run_ticket(name: str, model: str, review_model: str, label: str = "") -> dict:
+    """Re-runs one frozen ticket's spec stage in a throwaway git worktree at the commit where the ticket began."""
+    inp = runner.REPO / INPUTS
+    draft, meta = inp / name, inp / f"{Path(name).stem}.json"
+    if not draft.exists() or not meta.exists():
+        raise FileNotFoundError(f"{name} has no re-run input; freeze it again with `smedverk eval freeze`")
+    base = json.loads(meta.read_text())["base"]
+    work = Path(tempfile.mkdtemp(prefix="smedverk-eval-"))
+    try:
+        subprocess.run(["git", "worktree", "add", "--detach", str(work / "repo"), base], cwd=runner.REPO, check=True, capture_output=True)
+        repo = work / "repo"
+        spec = repo / runner.CFG.specs / name
+        spec.parent.mkdir(parents=True, exist_ok=True)
+        spec.write_text(draft.read_text())
+        t0 = time.time()
+        res = _run_spec(repo, spec, model, review_model)
+    finally:
+        subprocess.run(["git", "worktree", "remove", "--force", str(work / "repo")], cwd=runner.REPO, capture_output=True)
+        shutil.rmtree(work, ignore_errors=True)
+    row = {"when": dt.datetime.now().isoformat(timespec="seconds"), "ticket": name, "stage": "spec", "model": model,
+           "review_model": review_model, "label": label, "secs": round(time.time() - t0), **res}
+    out = runner.REPO / RESULTS
+    out.parent.mkdir(parents=True, exist_ok=True)
+    with out.open("a") as f:
+        f.write(json.dumps(row) + "\n")
+    return row
+
+
+def results() -> list[dict]:
+    f = runner.REPO / RESULTS
+    return [json.loads(l) for l in f.read_text().splitlines() if l.strip()] if f.exists() else []
+
+
+def compare(rs: list[dict] | None = None) -> str:
+    """Per ticket and per model: the same input, so differences come from the model. Plain text."""
+    rs = results() if rs is None else rs
+    if not rs:
+        return "no controlled runs yet (smedverk eval run --model <model>)"
+    models = sorted({r["model"] for r in rs})
+    short = lambda m: m.replace("claude-", "")
+    lines = [f"{'ticket':36}" + "".join(f"{short(m):>34}" for m in models)]
+    by: dict = defaultdict(dict)
+    for r in rs:
+        by[r["ticket"]][r["model"]] = r        # the latest run per ticket and model wins
+    for t in sorted(by):
+        cells = []
+        for m in models:
+            r = by[t].get(m)
+            cells.append("-" if not r else f"${r['cost_usd']:.2f} {r['revisions']}rev {sum((r.get('criteria_by_tag') or {}).values())}AC {r['final_verdict']}")
+        lines.append(f"{t:36}" + "".join(f"{c:>34}" for c in cells))
+    avg = []
+    for m in models:
+        g = [by[t][m] for t in by if m in by[t]]
+        avg.append(f"${statistics.mean(x['cost_usd'] for x in g):.2f} avg, {sum(x['final_verdict'] == 'pass' for x in g)}/{len(g)} pass")
+    lines.append(f"{'average':36}" + "".join(f"{a:>34}" for a in avg))
+    return "\n".join(lines)

@@ -33,3 +33,41 @@ def test_dashboard_summarises_by_model(product):
     s = evals.summary(evals.rows())
     assert s == [{"stage": "code", "model": "sonnet-5-5", "runs": 2, "pass_rate": 0.5, "cost": 2.0, "secs": 10, "revisions": 0.5}]
     assert "Smedverk metrics" in evals.dashboard()
+
+
+def _git(repo, *args):
+    import subprocess
+    subprocess.run(["git", "-c", "user.name=t", "-c", "user.email=t@t", *args], cwd=repo, check=True, capture_output=True)
+
+
+def test_freeze_keeps_the_human_draft_and_run_ticket_uses_it(product, monkeypatch):
+    _git(product, "init", "-q")
+    (product / "specs").mkdir()
+    draft = "# 1: A\n\nStatus: draft\n\n## Goal\nG.\n\n## Out of scope\nO.\n\n## Acceptance criteria\n\n## Decisions\n- D1.\n\n## Open questions\n"
+    (product / "specs/001-a.md").write_text(draft)
+    _git(product, "add", "-A"); _git(product, "commit", "-qm", "draft")
+    approved = draft.replace("Status: draft", "Status: approved").replace("## Acceptance criteria\n", "## Acceptance criteria\n- **AC-1** [unit] Works.\n")
+    (product / "specs/001-a.md").write_text(approved)
+    _git(product, "add", "-A"); _git(product, "commit", "-qm", "approved")
+    evals.freeze(product / "specs/001-a.md")
+    kept = (product / "evals/inputs/001-a.md").read_text()
+    assert "AC-1" not in kept and "Status: draft" in kept and "D1." in kept
+
+    seen = {}
+
+    def fake(work, spec, model, review):
+        seen["text"], seen["model"] = spec.read_text(), model
+        return {"cost_usd": 1.5, "revisions": 1, "final_verdict": "pass", "criteria_by_tag": {"unit": 3}, "spec_lines": 40, "open_blockers": 0}
+    monkeypatch.setattr(evals, "_run_spec", fake)
+    row = evals.run_ticket("001-a.md", "claude-sonnet-5-5", "claude-sonnet-5-5", "t")
+    assert seen["text"] == kept and seen["model"] == "claude-sonnet-5-5"
+    assert row["cost_usd"] == 1.5 and evals.results()[0]["ticket"] == "001-a.md"
+    import subprocess
+    assert "smedverk-eval" not in subprocess.run(["git", "worktree", "list"], cwd=product, capture_output=True, text=True).stdout
+
+
+def test_compare_shows_models_side_by_side():
+    rs = [{"ticket": "001-a.md", "model": "claude-opus-5-5", "cost_usd": 2.0, "revisions": 1, "final_verdict": "pass", "criteria_by_tag": {"unit": 5}},
+          {"ticket": "001-a.md", "model": "claude-sonnet-5-5", "cost_usd": 1.0, "revisions": 2, "final_verdict": "needs_human", "criteria_by_tag": {"unit": 4}}]
+    out = evals.compare(rs)
+    assert "$2.00 1rev 5AC pass" in out and "$1.00 2rev 4AC needs_human" in out and "average" in out

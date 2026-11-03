@@ -2,6 +2,7 @@
 
   smedverk init [path]            set up a product repo: smedverk.toml, lock check, pre-push hook, CI file
   smedverk eval freeze|list|dashboard   frozen tickets (copies of approved specs) and a metrics page from the run logs
+  smedverk eval run --model M [tickets]  re-run frozen tickets' spec stage on model M (paid); `eval compare` shows results side by side
   smedverk defer specs/001-...md AC-15   move a criterion of a draft spec to the product TODO.md (and renumber)
   smedverk new 003 "Play video"   create specs/003-play-video.md; you write Goal + Out of scope
   smedverk spec specs/003-...md   spec agent -> lint -> reviewer -> revise (<=2) -> your approval
@@ -101,6 +102,9 @@ def main() -> None:
     ev = sub.add_parser("eval"); evs = ev.add_subparsers(dest="eval_cmd", required=True)
     evs.add_parser("freeze").add_argument("spec")
     evs.add_parser("list")
+    er = evs.add_parser("run"); er.add_argument("tickets", nargs="*"); er.add_argument("--model", required=True)
+    er.add_argument("--review-model", default=REVIEW_MODEL); er.add_argument("--label", default="")
+    evs.add_parser("compare")
     evs.add_parser("dashboard")
     ini = sub.add_parser("init"); ini.add_argument("path", nargs="?", default="."); ini.add_argument("--description", default="")
     sub.add_parser("listen")
@@ -140,6 +144,22 @@ def main() -> None:
                 print("frozen:", evals.freeze(_path(a.spec)).relative_to(REPO))
             except (FileExistsError, ValueError) as e:
                 sys.exit(str(e))
+        elif a.eval_cmd == "compare":
+            print(evals.compare())
+        elif a.eval_cmd == "run":
+            names = a.tickets or evals.tickets()
+            if not names:
+                sys.exit("no frozen tickets (smedverk eval freeze <spec>)")
+            if sys.stdin.isatty() and not os.environ.get("SMEDVERK_YES"):
+                if input(f"Re-run the spec stage of {len(names)} ticket(s) on {a.model} (about $1.5-3 each, counts against your quota). Continue? [y/N] ").strip().lower() != "y":
+                    sys.exit("cancelled")
+            _load_key()
+            for n in names:
+                try:
+                    r = evals.run_ticket(n, a.model, a.review_model, a.label)
+                    print(f"{n}: ${r['cost_usd']:.2f} · {r['revisions']} revisions · {r['final_verdict']} · {r['secs']}s")
+                except Exception as e:
+                    print(f"{n}: failed: {e}")
         elif a.eval_cmd == "list":
             print("\n".join(evals.tickets()) or "no frozen tickets")
         else:
