@@ -8,7 +8,7 @@ from pathlib import Path
 from .lint import lint, tag_counts
 from .runner import CFG, REPO, RUNS, Stage, dump_json, run_stage
 
-AUTHOR_MODEL = "claude-opus-5-5"   # writes specs: this is where intent matters most
+AUTHOR_MODEL = "claude-sonnet-5-5"   # measured: half the cost of Opus on 3 tickets, all passed review (kost, smedverk eval compare)
 REVIEW_MODEL = "claude-sonnet-5-5"
 TEST_MODEL = "claude-sonnet-5-5"   # test and coder stages default to Sonnet to save quota; compare with `smedverk cost`
 CODE_MODEL = "claude-sonnet-5-5"
