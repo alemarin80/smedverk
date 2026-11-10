@@ -1,0 +1,35 @@
+# Efficiency log
+
+What we changed in the factory to spend less quota or avoid wasted runs, and what it did. One row per change. "Measured" is only filled in when there is data; "expected" is a guess until then. Costs are API-equivalent dollars from the run logs (`smedverk cost`, `smedverk eval dashboard`).
+
+## Baseline (kost, the second product, 2026-11-02 to 2026-11-03)
+| Spec | Criteria | Total cost | Notes |
+|---|---|---|---|
+| 001 Log a meal | 17 | $10.75 | spec on Opus, three attempts at the spec stage |
+| 002 Food search | 9 | $8.21 | code stage blocked once on missing data ($4.63 that run) |
+| 003 Protein, carbs, fat | 10 | $7.02 | includes one accidental Opus rewrite ($1.29) |
+
+Share of $25.98 over the three specs: spec and spec review 43% (inflated by the comparison runs), tests and test review 41%, code and code review 16%.
+
+## Changes
+| Date | Commit | Change | Expected | Measured |
+|---|---|---|---|---|
+| 2026-11-02 | `5d969f0`, `9e383c8` | `amend`: amended criteria count as covered; empty test files are deleted | stops a blocked code stage after an amend ($1-4 per hit) | 003's amend ran clean; no blocked run since |
+| 2026-11-02 | `e30fbc5` | State folders are created on the first run in a new product | avoids a crash on the first run | fixed; cost of the crash was $0 |
+| 2026-11-02 | `d3a96b1` | `smedverk defer`: move a blocking criterion to the product TODO | avoids paying for extra revision rounds on one hard criterion | used once by hand on 001 (kost 16 criteria instead of 17) |
+| 2026-11-02 | `6cdfc4e` | Lint: decisions made before the spec stage must survive its rewrites | avoids a rewrite round caused by a dropped decision | not yet measured |
+| 2026-11-02 | `ddcea37` | `smedverk eval run` and `eval compare`: same ticket, different models | makes the next rows measurable | see the next row |
+| 2026-11-03 | `620d956` | Spec stage default model: Opus to Sonnet | about half the spec-stage cost | **$1.41 to $0.69 average per spec stage**, 3 frozen tickets, all 3 passed review on both. Caveats: 3 tickets, Sonnet reviewer, quality not judged by hand |
+
+## Planned (not done yet)
+| Change | Expected |
+|---|---|
+| Cap specs at about 10 criteria, offer `defer` for the rest | 001-size specs cost about 40% more than 9-10 criteria specs |
+| Skip the test reviewer when the free checks pass | about $1 per spec |
+| Effort `medium` for tests, code and reviews | lower output tokens; needs a measured run |
+| Cap spec review at one round, no polish pass | $0.3-1 per spec |
+| `[prepare]` step before the code stage | avoids blocked code stages ($1.5-4.6 each) |
+| Narrower file reading per stage | fewer cached tokens per stage |
+
+## Later: visuals
+`smedverk eval dashboard` will get a chart of cost per spec over time with a marker for each change in the table above, and a before/after average per change. Until then the numbers come from the dashboard tables and `smedverk eval compare`.
