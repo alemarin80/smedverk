@@ -76,8 +76,8 @@ What it shows:
 
 Conclusion: narrower reading is a weak lever. The planned row "fewer turns per stage" replaces it as the next candidate; narrowing is only worth trying for the test stage. Caveats: one product, 73 logs, no per-turn token numbers in the logs (cache reads are summed per run).
 
-## First measurements (kost 009 and 005, sindri 007 and 008, 2026-11-10)
-Four full spec runs with E07-E13 in place. Costs are API-equivalent dollars from the run logs. Baseline = kost 001-003 above (9-17 criteria, $7.02-10.75 per spec).
+## First measurements (kost 009 and 005, sindri 007, 008 and 009, 2026-11-10)
+Five full spec runs with E07-E13 in place. Costs are API-equivalent dollars from the run logs. Baseline = kost 001-003 above (9-17 criteria, $7.02-10.75 per spec).
 
 | Spec | Criteria | Spec stage | Tests | Code | Total | Notes |
 |---|---|---|---|---|---|---|
@@ -85,6 +85,7 @@ Four full spec runs with E07-E13 in place. Costs are API-equivalent dollars from
 | 005 Weight, height, BMI | 10 | $0.70 | $0.79 | $0.89 | $2.37 | no blocked run, no human fix, minors applied once |
 | 007 Play a video (sindri) | 9 | $0.66 | $0.64 | $0.86 | $2.17 | different product; amends 001 (6 locked tests removed, Back tests restored by one added sentence); minors applied once |
 | 008 Location bar (sindri) | 8 | $0.64 | $0.65 | $0.58 | $1.87 | amends 3 criteria (001 AC-15, 003 AC-9, 005 AC-13); one criterion added after approval to restore 4 row-display tests the amend had deleted (E18); the logged total misses a few cents of a test run I killed by mistake |
+| 009 Settings (sindri) | 10 | $1.12 | $1.70 | $0.89 | $3.72 | largest spec so far: 4 amends (8 tests removed, narrow filters), long sub-rules; autopilot wrote the draft from the TODO item; the run was stopped once by low memory and resumed at the coder |
 
 Per-stage signals against the baseline:
 - **Spec stage on sindri 007:** 22 turns over 2 runs with 5 Edits and 1 Write, so the Edit habit did not vanish there (one revision round). E12 is not yet reliable.
@@ -96,4 +97,4 @@ Per-stage signals against the baseline:
 - **Open questions (E16):** 0 in both specs (the baseline had at least one per spec).
 - **Prepare (E09):** ran in both code stages without problems; no blocked code stage caused by missing data.
 
-Four specs in two products now cost $1.87-2.71 each. Next: the dashboard's before/after table once there are more runs, and a run with the test reviewer on for a like-for-like check of E08.
+Five specs in two products now cost $1.87-3.72 each; the cost follows the spec's size and number of amends (009: test stage $1.70, 54 turns). Next: the dashboard's before/after table once there are more runs, and a run with the test reviewer on for a like-for-like check of E08.
