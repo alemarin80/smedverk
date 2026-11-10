@@ -18,7 +18,7 @@ Before writing, read `CLAUDE.md`, `specs/TEMPLATE.md`, every other spec in `spec
 ## Behavior, not design
 The spec says what the user and the tests can observe, never how the code is built. No class, interface, or method names, no signatures, no "inject a fake X". How to structure code and fake dependencies is decided later by the plan and test stages. If a criterion can only be tested through a seam, describe the observable behavior and leave the seam to them.
 
-Keep it short enough for a human to review in a few minutes. Prefer fewer, sharper criteria over many overlapping ones. The `## Acceptance criteria` section contains only `###` headings and `- **AC-n** [tag] ...` bullets (with indented sub-bullets for examples); anything else goes under Decisions.
+Keep it short enough for a human to review in a few minutes. Aim for at most 10 criteria; specs above that cost far more in every later stage. If the goal truly needs more, write the 10 that matter most and add an open question recommending which later criteria to defer. Prefer fewer, sharper criteria over many overlapping ones. The `## Acceptance criteria` section contains only `###` headings and `- **AC-n** [tag] ...` bullets (with indented sub-bullets for examples); anything else goes under Decisions.
 
 ## Decisions vs open questions
 - A **decision** is a choice you made that a reasonable engineer might have made differently, with a one-line rationale. Make the call yourself when the codebase, platform conventions, or other specs point to an answer.

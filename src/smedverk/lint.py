@@ -80,3 +80,13 @@ def lint(text: str, baseline: str | None = None) -> list[str]:
             if d and not re.match(r"(?i)none\b", d) and d not in now:
                 errors.append(f"a decision from before was changed or dropped (keep it verbatim, or raise an open question): {d[:80]}")
     return errors
+
+
+def size_finding(text: str, cap: int) -> dict | None:
+    """A non-blocking note when a spec has more criteria than the cap. Never triggers a paid revision; the human decides."""
+    n = len(criteria(text))
+    if cap <= 0 or n <= cap:
+        return None
+    return {"criterion": "general", "category": "scope", "severity": "minor",
+            "problem": f"spec has {n} criteria (cap {cap}); big specs cost more in every later stage",
+            "suggestion": f"build the first {cap} now and move the rest to the product backlog with `smedverk defer <spec> AC-{cap + 1} ...`"}

@@ -21,6 +21,7 @@ class Config:
     specs: str = "specs"
     checklists: str = "checklists"
     state: str = ".smedverk"                 # holds locks/, runs/
+    max_criteria: int = 10                   # specs above this get a non-blocking "consider defer" note (0 = off)
     docs_log: str = "docs/BUILD-LOG.md"      # timeline and cost tables, updated after each successful run
     # [tests]
     package: str = "dev.sindri"

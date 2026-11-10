@@ -5,7 +5,7 @@ import datetime as dt
 import json
 from pathlib import Path
 
-from .lint import lint, tag_counts
+from .lint import lint, size_finding, tag_counts
 from .runner import CFG, REPO, RUNS, Stage, dump_json, run_stage
 
 AUTHOR_MODEL = "claude-sonnet-5-5"   # measured: half the cost of Opus on 3 tickets, all passed review (kost, smedverk eval compare)
@@ -149,7 +149,7 @@ async def spec_pipeline(path: Path, author_model: str = AUTHOR_MODEL, review_mod
         "revisions": len([r for r in records if r["stage"] == "spec"]) - 1,
         "reviews": reviews,
         "final_verdict": "pass" if (not final_errors and final["verdict"] == "pass") else "needs_human",
-        "open_findings": lint_findings + final["findings"],
+        "open_findings": lint_findings + final["findings"] + ([sf] if (sf := size_finding(path.read_text(), CFG.max_criteria)) else []),
         "spec_lines": len(path.read_text().splitlines()),
         "prompt_shas": sorted({r.get("prompt_sha") for r in records}),
         "criteria_by_tag": tag_counts(path.read_text()),

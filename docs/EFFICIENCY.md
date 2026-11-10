@@ -17,6 +17,7 @@ Every run log in `.smedverk/runs/` records `git_sha`, `prompt_sha`, `model`, `ef
 - E08 test reviewer: no `review-tests` run in the test pipeline summary; compare tests-stage total cost.
 - E09 prepare: number of code stages ending `blocked`.
 - E10 spec review cap: `reviews` is at most 1 and no polish run; compare spec-pipeline `cost_usd`.
+E11 spec size cap: total of `criteria_by_tag` per spec summary, and total cost per spec by criteria count.
 Rule: one change per commit, one row per change, so each row can be measured alone.
 
 ## Changes
@@ -30,13 +31,13 @@ Rule: one change per commit, one row per change, so each row can be measured alo
 | E06 | 2026-11-03 | `620d956` | Spec stage default model: Opus to Sonnet | about half the spec-stage cost | **$1.41 to $0.69 average per spec stage**, 3 frozen tickets, all 3 passed review on both. Caveats: 3 tickets, Sonnet reviewer, quality not judged by hand |
 | E07 | 2026-11-10 | `9774ac8` | Effort per stage in `[effort]` of `smedverk.toml`: `medium` for test, code and code/test reviews, `high` kept for spec stages; a retry after failed checks escalates to `high` | lower output tokens on first attempts; escalation protects pass rate | not yet measured (needs frozen-ticket runs; paid, ask first) |
 | E08 | 2026-11-10 | `45beabf` | Test reviewer off by default; the free checks are the gate, `--review` turns it on | about $1 per spec | not yet measured |
-| E09 | 2026-11-10 | `f339015` | `prepare` commands in `[code]` run before the code stage | avoids blocked code stages ($1.5-4.6 each; hit twice in kost) | not yet measured; needs kost to set `prepare` |
+| E09 | 2026-11-10 | `f339015` | `prepare` commands in `[code]` run before the code stage | avoids blocked code stages ($1.5-4.6 each; hit twice in kost) | not yet measured; kost set `prepare` in `9a74ac3` (downloads foods.json, regenerates foods.tsv), untested |
 | E10 | 2026-11-10 | `9b44fdf` | Spec review capped at one round (`SPEC_REVIEW_ROUNDS = 1`), no polish pass on specs (`SPEC_POLISH = False`). After the one review, a revision is checked by the free lint only. Minor findings stay listed as open findings | $0.3-1 per spec (one fewer reviewer run, one fewer author run) | not yet measured |
+| E11 | 2026-11-10 | `dee1dca` | Spec size cap of 10 criteria (`max_criteria` in `[product]`, 0 = off): the spec prompt tells the author to aim for at most 10 (and recommend deferrals as an open question), and a spec above the cap gets a non-blocking note suggesting `smedverk defer`. Not a lint error, so it never triggers a paid revision | 001-size specs (17 criteria) cost about 40% more than 9-10 criteria specs | not yet measured; check `criteria_by_tag` totals of new specs and the `prompt_sha` change |
 
 ## Planned (not done yet)
 | Change | Expected |
 |---|---|
-| Cap specs at about 10 criteria, offer `defer` for the rest | 001-size specs cost about 40% more than 9-10 criteria specs |
 | Narrower file reading per stage | fewer cached tokens per stage |
 
 ## Later: visuals

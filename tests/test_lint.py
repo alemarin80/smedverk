@@ -79,3 +79,12 @@ def test_earlier_decisions_must_survive_a_rewrite():
 def test_no_decision_check_without_a_baseline_or_for_the_template():
     assert lint(GOOD) == []
     assert lint(GOOD.replace("- None needed.", "- Something else."), GOOD) == []   # a "none" placeholder is not a decision
+
+
+def test_size_finding_only_above_cap():
+    from smedverk.lint import size_finding
+    spec = "## Acceptance criteria\n" + "".join(f"- **AC-{i}** [unit] x\n" for i in range(1, 13)) + "\n## Decisions\n"
+    f = size_finding(spec, 10)
+    assert f and f["severity"] == "minor" and "AC-11" in f["suggestion"]
+    assert size_finding(spec, 12) is None
+    assert size_finding(spec, 0) is None
