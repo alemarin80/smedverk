@@ -443,4 +443,4 @@ def test_auto_approve_rules_and_card():
     with_q = spec.replace("_(none)_", "- Which name? Recommend A.")
     assert run.open_questions(with_q) == ["Which name? Recommend A."] and not run.can_auto_approve(with_q, 5)
     card = run.decision_card("approve", ["fact"], "reply go")
-    assert "YOUR JOB: reply go" in card and "fact" in card
+    assert "Your job" in card and "reply go" in card and "fact" in card and card.startswith("+")

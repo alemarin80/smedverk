@@ -6,6 +6,7 @@ import re
 import shutil
 import subprocess
 import sys
+import textwrap
 from pathlib import Path
 from typing import Callable
 
@@ -62,9 +63,17 @@ def can_auto_approve(text: str, cap: int) -> bool:
 
 
 def decision_card(title: str, facts: list[str], reply: str) -> str:
-    """The one block a human reads at a stop: what it is, the facts that matter, and the one thing to reply."""
-    bar = "=" * 60
-    return "\n".join([bar, f"YOUR DECISION: {title}", *[f"  {f}" for f in facts], "", f"  YOUR JOB: {reply}", bar])
+    """The one block a human reads at a stop, as a small table: the decision, the facts, and the one thing to reply."""
+    rows = [("Decision", title), *[("Fact", f) for f in facts], ("Your job", reply)]
+    w = 70
+    sep = "+" + "-" * 10 + "+" + "-" * (w + 2) + "+"
+    out = [sep]
+    for k, v in rows:
+        lines = textwrap.wrap(v, w) or [""]
+        for i, line in enumerate(lines):
+            out.append(f"| {k if i == 0 else '':<8} | {line:<{w}} |")
+        out.append(sep)
+    return "\n".join(out)
 
 
 STATUS = "status.json"
