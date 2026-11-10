@@ -13,7 +13,7 @@ from .cost import estimate, load_runs, report
 from .lint import tag_counts
 from .pipeline import (AUTHOR_MODEL, CODE_MODEL, REVIEW_MODEL, TEST_MODEL, changed_files, code_pipeline, spec_pipeline,
                        tests_pipeline)
-from .runner import REPO, RUNS
+from .runner import CFG, REPO, RUNS
 
 STAGES = ["spec", "review-spec", "test", "review-tests", "code", "review-code"]
 
@@ -54,6 +54,11 @@ def open_questions(text: str) -> list[str]:
         return []
     return [" ".join(q.split())[:200] for q in re.split(r"(?m)^- ", oq)[1:]]
 
+
+def can_auto_approve(text: str, cap: int) -> bool:
+    """Small, clean specs skip the human stop: within the cap, no open questions, no amended rules of older specs."""
+    n = sum(tag_counts(text).values())
+    return 0 < cap and 0 < n <= cap and not open_questions(text) and not re.search(r"^Amends:", text, re.M)
 
 
 def decision_card(title: str, facts: list[str], reply: str) -> str:
@@ -144,7 +149,9 @@ async def run_all(spec: Path, auto_approve: bool = False, review: bool | None = 
             return finish("stopped", "spec", "the spec needs your attention: " + "; ".join(f["problem"][:120] for f in s["open_findings"][:3]) + hint)
         counts = tag_counts(spec.read_text())
         print(f"\nSpec ready ({sum(counts.values())} criteria {counts}):\n{spec_summary(spec.read_text())}")
-        if not auto_approve:
+        if auto_approve or can_auto_approve(spec.read_text(), CFG.auto_approve_up_to):
+            print(f"auto-approved ({sum(counts.values())} criteria, cap {CFG.auto_approve_up_to})" if not auto_approve else "approved (--yes)")
+        else:
             open_for_reading(spec)
             oqs = open_questions(spec.read_text())
             facts = [f"Approve {spec.name}? {sum(counts.values())} criteria; next are the paid tests and code stages (about ${est:.2f} for the whole run)." if est

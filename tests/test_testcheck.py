@@ -434,7 +434,13 @@ def test_amended_criterion_without_tests_counts_as_covered(tmp_path):
     assert any("AC-2" in e for e in check(spec, tests))
 
 
-def test_decision_card_shows_requested_reply():
-    from smedverk.run import decision_card
-
-    assert "YOUR JOB: reply go" in decision_card("approve", ["fact"], "reply go")
+def test_auto_approve_rules_and_card():
+    import smedverk.run as run
+    spec = ("# 1: x\n\nStatus: draft\n\n## Goal\ng\n\n## Out of scope\no\n\n## Acceptance criteria\n- **AC-1** [unit] a\n- **AC-2** [ui] b\n\n"
+            "## Decisions\nd\n\n## Open questions\n_(none)_\n")
+    assert run.can_auto_approve(spec, 2) and not run.can_auto_approve(spec, 1) and not run.can_auto_approve(spec, 0)
+    assert not run.can_auto_approve(spec.replace("Status: draft", "Status: draft\nAmends: 002 AC-1"), 5)
+    with_q = spec.replace("_(none)_", "- Which name? Recommend A.")
+    assert run.open_questions(with_q) == ["Which name? Recommend A."] and not run.can_auto_approve(with_q, 5)
+    card = run.decision_card("approve", ["fact"], "reply go")
+    assert "YOUR JOB: reply go" in card and "fact" in card

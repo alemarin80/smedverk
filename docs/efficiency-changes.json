@@ -179,5 +179,44 @@
   ],
   "expected": "fewer turns in the two most expensive stages",
   "measured": "not yet measured"
+ },
+ {
+  "id": "E14",
+  "date": "2026-11-10",
+  "commits": [
+   "271f7c6"
+  ],
+  "at": "2026-11-10T13:00:16+01:00",
+  "title": "Decision card at every human stop",
+  "stages": [],
+  "kind": "workflow",
+  "expected": "fewer unclear stops",
+  "measured": "not yet measured"
+ },
+ {
+  "id": "E15",
+  "date": "2026-11-10",
+  "commits": [
+   "271f7c6"
+  ],
+  "at": "2026-11-10T13:00:16+01:00",
+  "title": "auto_approve_up_to: small clean specs skip the approval stop (off by default)",
+  "stages": [],
+  "kind": "workflow",
+  "expected": "removes one human stop per small spec",
+  "measured": "not yet measured"
+ },
+ {
+  "id": "E16",
+  "date": "2026-11-10",
+  "commits": [
+   "271f7c6"
+  ],
+  "at": "2026-11-10T13:00:16+01:00",
+  "title": "Spec prompt: decide detail questions itself, fewer open questions",
+  "stages": [],
+  "kind": "workflow",
+  "expected": "fewer open questions per spec",
+  "measured": "not yet measured"
  }
 ]
