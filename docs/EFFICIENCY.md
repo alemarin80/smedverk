@@ -38,7 +38,29 @@ Rule: one change per commit, one row per change, so each row can be measured alo
 ## Planned (not done yet)
 | Change | Expected |
 |---|---|
-| Narrower file reading per stage | fewer cached tokens per stage |
+| Fewer turns per stage: write whole files in one go instead of many small edits (spec: 86 Edits vs 5 Writes over 18 runs; test: 89 Edits, 47 Writes over 8 runs) | each turn re-reads the whole context, so fewer turns means fewer cached tokens; needs a prompt change and a measured run |
+| Narrower file reading per stage | weaker than first thought, see the analysis below; only worth it for the test stage |
 
 ## Later: visuals
 `smedverk eval dashboard` will get a chart of cost per spec over time with a marker for each change in the table above, and a before/after average per change. Until then the numbers come from the dashboard tables and `smedverk eval compare`.
+
+## Analysis: where the turns go (kost run logs, 73 logs, 2026-11-10)
+Question: would narrower file reading per stage cut cost? Method: count tool calls and cache-read tokens per stage from `.smedverk/runs/*.json` (spec-stage logs include comparison runs).
+
+| Stage | Runs | Cost | Turns | Cache reads | Per run | Reads of all calls |
+|---|---|---|---|---|---|---|
+| spec | 18 | $8.01 | 241 | 2.9M | $0.45 | 80 of 223 |
+| test | 8 | $6.84 | 278 | 7.2M | $0.86 | 74 of 270 |
+| review-tests | 6 | $3.87 | 180 | 3.1M | $0.65 | 102 of 174 |
+| code | 8 | $3.44 | 224 | 4.0M | $0.43 | 76 of 216 |
+| review-spec | 14 | $3.01 | 121 | 0.7M | $0.21 | 55 of 107 |
+| review-code | 3 | $0.81 | 49 | 0.4M | $0.27 | 30 of 46 |
+
+What it shows:
+- The cost driver is the number of turns, not which files are read: every turn re-reads the whole context (about 26k cached tokens per test-stage turn, 18k per code turn, 12k per spec turn). Reads are 35-60% of calls, but edits and test runs are the other half.
+- The test stage is the most expensive per run ($0.86, about 35 turns each). Its context grows with the test files it writes and re-reads.
+- Spec stage: 86 Edits against 5 Writes, so the author builds the spec in many small edits, one turn each.
+- Each stage re-reads the same few files (spec 001 in 15 of 18 spec runs, `TEMPLATE.md` in 12): a fixed per-run cost, small next to the turn count.
+- `review-tests` read production code more than anything (6 of 6 runs read `LogController.kt`); it is now off by default (E08).
+
+Conclusion: narrower reading is a weak lever. The planned row "fewer turns per stage" replaces it as the next candidate; narrowing is only worth trying for the test stage. Caveats: one product, 73 logs, no per-turn token numbers in the logs (cache reads are summed per run).
