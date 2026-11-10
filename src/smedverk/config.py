@@ -36,6 +36,7 @@ class Config:
     code_writable: tuple = ("app/src/main/*", "app/build.gradle.kts", "gradle/libs.versions.toml")
     test_agent_writable: tuple = ("app/src/main/java/dev/sindri/*",)
     gate: tuple = (("./gradlew", "lintDebug", "assembleDebug", "--console=plain", "-q"),)
+    prepare: tuple = ()                      # commands run before the code stage (e.g. generate data the coder cannot fetch)
     commit_paths: tuple = ("app", "specs", "checklists")
     # [effort]: reasoning effort per stage name; "default" covers stages not listed. A retry after failed checks
     # runs at "escalate" (never lower than the stage's own effort).

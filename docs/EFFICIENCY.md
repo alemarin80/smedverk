@@ -22,13 +22,13 @@ Share of $25.98 over the three specs: spec and spec review 43% (inflated by the 
 | 2026-11-03 | `620d956` | Spec stage default model: Opus to Sonnet | about half the spec-stage cost | **$1.41 to $0.69 average per spec stage**, 3 frozen tickets, all 3 passed review on both. Caveats: 3 tickets, Sonnet reviewer, quality not judged by hand |
 | 2026-11-10 | `9774ac8` | Effort per stage in `[effort]` of `smedverk.toml`: `medium` for test, code and code/test reviews, `high` kept for spec stages; a retry after failed checks escalates to `high` | lower output tokens on first attempts; escalation protects pass rate | not yet measured (needs frozen-ticket runs; paid, ask first) |
 | 2026-11-10 | `45beabf` | Test reviewer off by default; the free checks are the gate, `--review` turns it on | about $1 per spec | not yet measured |
+| 2026-11-10 | `f339015` | `prepare` commands in `[code]` run before the code stage | avoids blocked code stages ($1.5-4.6 each; hit twice in kost) | not yet measured; needs kost to set `prepare` |
 
 ## Planned (not done yet)
 | Change | Expected |
 |---|---|
 | Cap specs at about 10 criteria, offer `defer` for the rest | 001-size specs cost about 40% more than 9-10 criteria specs |
 | Cap spec review at one round, no polish pass | $0.3-1 per spec |
-| `[prepare]` step before the code stage | avoids blocked code stages ($1.5-4.6 each) |
 | Narrower file reading per stage | fewer cached tokens per stage |
 
 ## Later: visuals

@@ -19,3 +19,9 @@ def test_toml_overrides(tmp_path):
     assert c.effort_for("code") == "low"
     assert c.effort_for("code", retry=True) == "medium"
     assert c.effort_for("test") == "medium"
+
+
+def test_prepare_from_toml(tmp_path):
+    (tmp_path / "smedverk.toml").write_text('[code]\nprepare = [["python3", "scripts/gen.py"]]\n')
+    assert load(tmp_path).prepare == (("python3", "scripts/gen.py"),)
+    assert Config().prepare == ()

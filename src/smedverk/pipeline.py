@@ -350,6 +350,12 @@ async def code_pipeline(spec: Path, coder_model: str = CODE_MODEL, review_model:
         raise SystemExit("Spec must be approved first.")
     if not (LOCKS / f"{spec.stem}.json").exists():
         raise SystemExit(f"Tests are not locked: run smedverk approve-tests {_rel(spec)} first.")
+    from .gradle import run_command
+    for step in CFG.prepare:
+        print(f"[0] prepare: {' '.join(step)}")
+        code, tail = await run_command(step)
+        if code != 0:
+            raise SystemExit(f"prepare step failed ({' '.join(step)}), no coder run started:\n{tail}")
     records: list[dict] = []
     rounds: list[dict] = []
     blocked: str | None = None
