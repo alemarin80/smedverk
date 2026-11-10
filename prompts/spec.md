@@ -27,6 +27,9 @@ Keep it short enough for a human to review in a few minutes. Aim for at most 10 
 ## Changing an older approved spec
 If a criterion here replaces a rule of an already approved spec, do not rewrite that spec. Add a header line right under `Status:`: `Amends: 002 AC-1` (comma-separate several: `Amends: 002 AC-1, 005 AC-6`), and say in the new criterion which sentence it supersedes. A human approves the change once; the old tests are then removed automatically.
 
+## Working efficiently
+Every tool call costs a full turn. Read everything you need first, draft the whole spec in your head, then write the complete file once with a single Write, copying `## Goal` and `## Out of scope` verbatim. When revising after feedback, make one Edit per problem area at most, not one per sentence. Do not re-read the file after writing it.
+
 ## Constraints
 - You may write only the spec file you were given. Do not create or edit any other file.
 - When done, reply with a three-line summary: number of criteria by tag, number of decisions, and the open questions (or "none").

@@ -17,6 +17,7 @@ Every run log in `.smedverk/runs/` records `git_sha`, `prompt_sha`, `model`, `ef
 - E08 test reviewer: no `review-tests` run in the test pipeline summary; compare tests-stage total cost.
 - E09 prepare: number of code stages ending `blocked`.
 - E10 spec review cap: `reviews` is at most 1 and no polish run; compare spec-pipeline `cost_usd`.
+E12 spec turns: `num_turns` and the Edit/Write counts in `tool_calls` of `spec` runs, split by `prompt_sha`.
 E11 spec size cap: total of `criteria_by_tag` per spec summary, and total cost per spec by criteria count.
 Rule: one change per commit, one row per change, so each row can be measured alone.
 
@@ -34,11 +35,12 @@ Rule: one change per commit, one row per change, so each row can be measured alo
 | E09 | 2026-11-10 | `f339015` | `prepare` commands in `[code]` run before the code stage | avoids blocked code stages ($1.5-4.6 each; hit twice in kost) | not yet measured; kost set `prepare` in `9a74ac3` (downloads foods.json, regenerates foods.tsv), untested |
 | E10 | 2026-11-10 | `9b44fdf` | Spec review capped at one round (`SPEC_REVIEW_ROUNDS = 1`), no polish pass on specs (`SPEC_POLISH = False`). After the one review, a revision is checked by the free lint only. Minor findings stay listed as open findings | $0.3-1 per spec (one fewer reviewer run, one fewer author run) | not yet measured |
 | E11 | 2026-11-10 | `dee1dca` | Spec size cap of 10 criteria (`max_criteria` in `[product]`, 0 = off): the spec prompt tells the author to aim for at most 10 (and recommend deferrals as an open question), and a spec above the cap gets a non-blocking note suggesting `smedverk defer`. Not a lint error, so it never triggers a paid revision | 001-size specs (17 criteria) cost about 40% more than 9-10 criteria specs | not yet measured; check `criteria_by_tag` totals of new specs and the `prompt_sha` change. A `split` command was considered and deferred until this is measured (see TODO) |
+| E12 | 2026-11-10 | `a60798f` | Spec prompt: read first, write the whole file once, at most one Edit per problem area when revising, no re-read after writing (new `## Working efficiently` section; changes `prompt_sha` of the spec stage) | fewer turns per spec-stage run (baseline: 241 turns over 18 runs, about 13 per run, 86 Edits vs 5 Writes) | not yet measured; compare `num_turns` and tool_calls (Edit vs Write counts) of spec runs with the new `prompt_sha` against the baseline. Risk: a whole-file Write could alter the human-owned Goal; lint catches that |
 
 ## Planned (not done yet)
 | Change | Expected |
 |---|---|
-| Fewer turns per stage: write whole files in one go instead of many small edits (spec: 86 Edits vs 5 Writes over 18 runs; test: 89 Edits, 47 Writes over 8 runs) | each turn re-reads the whole context, so fewer turns means fewer cached tokens; needs a prompt change and a measured run |
+| Same for the test stage (89 Edits, 47 Writes over 8 runs): fewer small edits per run. Spec stage done in E12 | each turn re-reads the whole context, so fewer turns means fewer cached tokens |
 | Narrower file reading per stage | weaker than first thought, see the analysis below; only worth it for the test stage |
 
 ## Later: visuals
