@@ -95,7 +95,10 @@ def lock_tests(spec: Path) -> str | None:
 
 def ask_in_terminal(question: str) -> bool:
     """Yes only from an interactive terminal; a background run never approves by itself."""
-    return sys.stdin.isatty() and input(question + " [y/N] ").strip().lower() == "y"
+    if not sys.stdin.isatty():
+        return False
+    notify(f"waiting for you: {question}")   # bell + Windows balloon, so a long run does not sit unnoticed at a question
+    return input(question + " [y/N] ").strip().lower() == "y"
 
 
 def open_for_reading(path: Path) -> None:
