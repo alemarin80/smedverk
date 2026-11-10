@@ -44,6 +44,7 @@ Rule: one change per commit, one row per change, so each row can be measured alo
 | E16 | 2026-11-10 | `271f7c6` | Spec prompt: decide detail and phone-checkable questions itself (choice and reason under Decisions), raise an open question only when a wrong guess would build the wrong feature. Changes the spec stage `prompt_sha` | fewer open questions per spec (baseline: 009 had 1 about a publisher name) | not yet measured: open questions per spec summary, by `prompt_sha` |
 | E17 | 2026-11-10 | `ef48d99` | Automatic test fix: when the coder is blocked by a locked test (`BLOCKED: ...`), the test agent gets one round (`auto_test_fix` in `[code]`, 0 = off) to fix only that test, the free checks must pass, the tests are locked again and the coder resumes. The diff is printed for you to look at. Workflow change, small cost | saves a human stop per bad test (found on kost 009: one wrong assertion cost a stop plus $0.9 of a blocked coder run); about $0.4 per fix | not yet measured: count `[fix]` rounds and whether the coder then passes; watch for fixes that weaken a test |
 | E18 | 2026-11-10 | `a754de4` | Spec prompt: an amending spec must restate what the old criterion still says (the amend deletes all its tests) | avoids a human question and a test-coverage gap per amend (asked twice: sindri 007 and 008) | not yet measured: amends of later specs should show no lost tests |
+| E19 | 2026-11-10 | `18f9576` | Narrow amends: `Amends: 001 AC-15 [topBar]` replaces only the old tests whose names contain the filter; without a filter every test of the criterion goes, as before. The spec prompt prefers the narrow form. Workflow change | no lost tests, no restating, no question per amend (E18 covered the case without a filter) | not yet measured: next amend |
 
 ## Planned (not done yet)
 | Change | Expected |
@@ -74,14 +75,15 @@ What it shows:
 
 Conclusion: narrower reading is a weak lever. The planned row "fewer turns per stage" replaces it as the next candidate; narrowing is only worth trying for the test stage. Caveats: one product, 73 logs, no per-turn token numbers in the logs (cache reads are summed per run).
 
-## First measurements (kost 009 and 005, sindri 007, 2026-11-10)
-Three full spec runs with E07-E13 in place. Costs are API-equivalent dollars from the run logs. Baseline = kost 001-003 above (9-17 criteria, $7.02-10.75 per spec).
+## First measurements (kost 009 and 005, sindri 007 and 008, 2026-11-10)
+Four full spec runs with E07-E13 in place. Costs are API-equivalent dollars from the run logs. Baseline = kost 001-003 above (9-17 criteria, $7.02-10.75 per spec).
 
 | Spec | Criteria | Spec stage | Tests | Code | Total | Notes |
 |---|---|---|---|---|---|---|
 | 009 Credits screen | 7 | $0.81 (1 revision) | $0.40 | $1.51 ($0.90 of it a blocked coder run) | $2.71 | the blocked run was a wrong assertion in a locked test; the test reviewer was off (E08) |
 | 005 Weight, height, BMI | 10 | $0.70 | $0.79 | $0.89 | $2.37 | no blocked run, no human fix, minors applied once |
 | 007 Play a video (sindri) | 9 | $0.66 | $0.64 | $0.86 | $2.17 | different product; amends 001 (6 locked tests removed, Back tests restored by one added sentence); minors applied once |
+| 008 Location bar (sindri) | 8 | $0.64 | $0.65 | $0.58 | $1.87 | amends 3 criteria (001 AC-15, 003 AC-9, 005 AC-13); one criterion added after approval to restore 4 row-display tests the amend had deleted (E18); the logged total misses a few cents of a test run I killed by mistake |
 
 Per-stage signals against the baseline:
 - **Spec stage on sindri 007:** 22 turns over 2 runs with 5 Edits and 1 Write, so the Edit habit did not vanish there (one revision round). E12 is not yet reliable.
@@ -93,4 +95,4 @@ Per-stage signals against the baseline:
 - **Open questions (E16):** 0 in both specs (the baseline had at least one per spec).
 - **Prepare (E09):** ran in both code stages without problems; no blocked code stage caused by missing data.
 
-Three specs in two products now cost $2.17-2.71 each. Next: the dashboard's before/after table once there are more runs, and a run with the test reviewer on for a like-for-like check of E08.
+Four specs in two products now cost $1.87-2.71 each. Next: the dashboard's before/after table once there are more runs, and a run with the test reviewer on for a like-for-like check of E08.

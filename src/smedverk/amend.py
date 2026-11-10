@@ -13,7 +13,7 @@ from .lint import criteria
 from .runner import CFG, REPO
 
 AMENDS = re.compile(r"^Amends:\s*(.+)$", re.M)
-REF = re.compile(r"(\d{3})\s+AC-(\d+[a-z]?)")
+REF = re.compile(r"(\d{3})\s+AC-(\d+[a-z]?)(?:\s*\[([^\]]+)\])?")   # optional [name,name]: only tests whose name contains one of these are replaced
 
 
 @dataclass
@@ -21,10 +21,20 @@ class Amendment:
     old_spec: Path
     ac: str                    # e.g. "AC-1"
     tests: list[tuple[Path, str]]  # (file, test name) that will be removed
+    only: tuple[str, ...] = ()     # name filters from `AC-15 [topBar]`; empty = every test of the criterion
 
 
 def parse_amends(text: str) -> list[tuple[str, str]]:
-    return [(num, f"AC-{ac}") for line in AMENDS.findall(text) for num, ac in REF.findall(line)]
+    return [(num, ac) for num, ac, _ in parse_amends_full(text)]
+
+
+def parse_amends_full(text: str) -> list[tuple[str, str, tuple[str, ...]]]:
+    return [(num, f"AC-{ac}", tuple(f.strip() for f in flt.split(",") if f.strip()))
+            for line in AMENDS.findall(text) for num, ac, flt in REF.findall(line)]
+
+
+def _wanted(name: str, only: tuple[str, ...]) -> bool:
+    return not only or any(o.lower() in name.lower() for o in only)
 
 
 def find_spec(num: str) -> Path | None:
@@ -92,9 +102,9 @@ def _function_span(src: str, m: re.Match) -> tuple[int, int]:
     return start, len(src)
 
 
-def remove_test_functions(src: str, ac: str) -> tuple[str, list[str]]:
+def remove_test_functions(src: str, ac: str, only: tuple[str, ...] = ()) -> tuple[str, list[str]]:
     removed: list[str] = []
-    while matches := test_functions(src, ac):
+    while matches := [m for m in test_functions(src, ac) if _wanted(m.group(2), only)]:
         m = matches[0]
         a, b = _function_span(src, m)
         removed.append(m.group(2))
@@ -107,7 +117,7 @@ def plan(spec: Path) -> tuple[list[Amendment], list[str]]:
     from .gradle import test_dir
     out: list[Amendment] = []
     errors: list[str] = []
-    for num, ac in parse_amends(spec.read_text()):
+    for num, ac, only in parse_amends_full(spec.read_text()):
         old = find_spec(num)
         if old is None:
             errors.append(f"Amends: no spec numbered {num}")
@@ -121,8 +131,9 @@ def plan(spec: Path) -> tuple[list[Amendment], list[str]]:
         tests = []
         for f in sorted((REPO / test_dir(num)).rglob(CFG.tests_glob)):
             for m in test_functions(f.read_text(), ac):
-                tests.append((f, m.group(2)))
-        out.append(Amendment(old, ac, tests))
+                if _wanted(m.group(2), only):
+                    tests.append((f, m.group(2)))
+        out.append(Amendment(old, ac, tests, only))
     return out, errors
 
 
@@ -130,7 +141,8 @@ def describe(amendments: list[Amendment]) -> str:
     lines = []
     for a in amendments:
         names = ", ".join(sorted(t for _, t in a.tests)) or "no tests"
-        lines.append(f"  - {a.old_spec.name} {a.ac}: removes {names}")
+        keep = f" (only tests matching {', '.join(a.only)}; the others stay)" if a.only else ""
+        lines.append(f"  - {a.old_spec.name} {a.ac}: removes {names}{keep}")
     return "\n".join(lines)
 
 
@@ -149,7 +161,7 @@ def apply(spec: Path) -> list[str]:
         num = old.name.split("-")[0]
         for a in items:
             for f in sorted({f for f, _ in a.tests if f.exists()}):
-                new_src, removed = remove_test_functions(f.read_text(), a.ac)
+                new_src, removed = remove_test_functions(f.read_text(), a.ac, a.only)
                 done += [f"removed {t} from {f.name}" for t in removed]
                 if f.name.endswith("Test.kt") and "@Test" not in new_src:
                     f.unlink()  # an empty test class would fail the runner (no @Test methods)

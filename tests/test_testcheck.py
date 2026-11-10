@@ -476,3 +476,13 @@ def test_blocked_coder_gets_one_automatic_test_fix(tmp_path, monkeypatch):
 def test_testfix_diff_helpers():
     from smedverk.testfix import diff_of
     assert diff_of({"a": "x\n"}, {"a": "y\n"}).count("\n") >= 3 and diff_of({"a": "x"}, {"a": "x"}) == ""
+
+
+def test_amend_filter_removes_only_matching_tests():
+    from smedverk.amend import parse_amends_full, remove_test_functions
+    assert parse_amends_full("Amends: 001 AC-15 [topBar, crumb], 003 AC-9\n") == [("001", "AC-15", ("topBar", "crumb")), ("003", "AC-9", ())]
+    src = "class T {\n    @Test fun ac15_topBarShows() {\n        x()\n    }\n\n    @Test fun ac15_rowShowsName() {\n        y()\n    }\n}\n"
+    out, removed = remove_test_functions(src, "AC-15", ("topbar",))
+    assert removed == ["ac15_topBarShows"] and "ac15_rowShowsName" in out
+    out, removed = remove_test_functions(src, "AC-15")
+    assert sorted(removed) == ["ac15_rowShowsName", "ac15_topBarShows"]
