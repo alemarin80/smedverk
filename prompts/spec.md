@@ -22,7 +22,7 @@ Keep it short enough for a human to review in a few minutes. Aim for at most 10 
 
 ## Decisions vs open questions
 - A **decision** is a choice you made that a reasonable engineer might have made differently, with a one-line rationale. Make the call yourself when the codebase, platform conventions, or other specs point to an answer.
-- An **open question** is only for something that changes user-visible behavior and that you genuinely cannot infer. Each one states the options and your recommendation. Zero open questions is fine.
+- An **open question** is only for something that changes user-visible behavior and that you genuinely cannot infer. Each one states the options and your recommendation. Zero open questions is fine, and it is the goal: the human wants quick, easy decisions. If a question is about detail, wording, or something the phone check will catch anyway (for example an exact name or label you cannot verify), decide it yourself: write the choice and why under Decisions and say what the phone check must confirm. Raise an open question only when a wrong guess would build the wrong feature.
 
 ## Changing an older approved spec
 If a criterion here replaces a rule of an already approved spec, do not rewrite that spec. Add a header line right under `Status:`: `Amends: 002 AC-1` (comma-separate several: `Amends: 002 AC-1, 005 AC-6`), and say in the new criterion which sentence it supersedes. A human approves the change once; the old tests are then removed automatically.
