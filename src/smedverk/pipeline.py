@@ -192,7 +192,7 @@ async def check_tests(spec: Path) -> tuple[list[str], list[str], str]:
 
 
 async def tests_pipeline(spec: Path, author_model: str = TEST_MODEL, review_model: str = REVIEW_MODEL, review: bool | None = None) -> dict:
-    do_review = wants_review(spec, review)
+    do_review = bool(review)  # the free checks are the default gate; the test reviewer runs only on explicit --review
     from .gradle import spec_num
     num = spec_num(spec)
     records: list[dict] = []
@@ -208,7 +208,7 @@ async def tests_pipeline(spec: Path, author_model: str = TEST_MODEL, review_mode
             verdict = {"verdict": "revise", "findings": []}
             print(f"    checks: {len(errors)} error(s)")
         elif polished or not do_review:
-            print(f"    checks ok ({len(passing)} pass against stubs) · reviewer skipped ({'minors applied' if polished else 'small spec'})")
+            print(f"    checks ok ({len(passing)} pass against stubs) · reviewer skipped ({'minors applied' if polished else 'free checks are the gate'})")
             verdict = SKIPPED
         else:
             print(f"    checks ok ({len(passing)} pass against stubs) · reviewing ({review_model})")
