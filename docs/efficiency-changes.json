@@ -231,5 +231,18 @@
   "kind": "workflow",
   "expected": "saves a human stop per bad test; about $0.4 per fix",
   "measured": "not yet measured"
+ },
+ {
+  "id": "E18",
+  "date": "2026-11-10",
+  "commits": [
+   "a754de4"
+  ],
+  "at": "2026-11-10T15:54:02+01:00",
+  "title": "Spec prompt: amending specs restate what the old criterion still says",
+  "stages": [],
+  "kind": "workflow",
+  "expected": "no lost tests per amend, one fewer question",
+  "measured": "not yet measured"
  }
 ]
