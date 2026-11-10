@@ -65,7 +65,7 @@ def author_stage(path: Path) -> Stage:
 
 
 def review_stage(path: Path) -> Stage:
-    return Stage(name="review-spec", tools=["Read", "Glob", "Grep"], writable=[], effort="high",
+    return Stage(name="review-spec", tools=["Read", "Glob", "Grep"], writable=[],
                  max_budget_usd=1.0, output_schema=REVIEW_SCHEMA, extra={"spec": path.name})
 
 
@@ -237,7 +237,7 @@ async def tests_pipeline(spec: Path, author_model: str = TEST_MODEL, review_mode
         print(f"[{rnd + 2}] test agent revises")
         task = (f"Revise the tests for {_rel(spec)}. Fix every check error and blocker; apply a minor finding only if you agree.\n\n"
                 + _feedback(errors, blockers + minors))
-        records.append(await run_stage(test_stage(spec), task, model=author_model, log_name=spec.stem, quiet=True))
+        records.append(await run_stage(test_stage(spec), task, model=author_model, log_name=spec.stem, quiet=True, retry=True))
 
     final = rounds[-1]
     summary = {
@@ -400,7 +400,7 @@ async def code_pipeline(spec: Path, coder_model: str = CODE_MODEL, review_model:
         print(f"[{rnd + 2}] coder agent revises")
         task = (f"Revise the implementation of {_rel(spec)}. The checks below failed. Fix every gate error and blocker; "
                 f"apply a minor finding only if you agree. The locked tests still cannot change.\n\n" + _feedback(errors, blockers + minors))
-        records.append(await run_stage(code_stage(spec), task, model=coder_model, log_name=spec.stem, quiet=True))
+        records.append(await run_stage(code_stage(spec), task, model=coder_model, log_name=spec.stem, quiet=True, retry=True))
 
     final = rounds[-1]
     summary = {

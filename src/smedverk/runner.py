@@ -35,7 +35,7 @@ class Stage:
     name: str
     tools: list[str]
     writable: list[str]  # repo-relative glob patterns this stage may Write/Edit ("*" crosses "/")
-    effort: str = "high"
+    effort: str = ""  # empty: from [effort] in smedverk.toml, by stage name
     max_turns: int = 40
     max_budget_usd: float = 2.0
     output_schema: dict | None = None  # JSON schema -> structured_output on the result
@@ -87,7 +87,8 @@ def _git_sha() -> str:
     return r.stdout.strip() or "uncommitted"
 
 
-async def run_stage(stage: Stage, task: str, model: str = DEFAULT_MODEL, cwd: Path = REPO, log_name: str = "", quiet: bool = False) -> dict:
+async def run_stage(stage: Stage, task: str, model: str = DEFAULT_MODEL, cwd: Path = REPO, log_name: str = "", quiet: bool = False, retry: bool = False) -> dict:
+    effort = stage.effort or CFG.effort_for(stage.name, retry)
     prompt_text = stage.system_prompt
     options = ClaudeAgentOptions(
         system_prompt=prompt_text,
@@ -97,7 +98,7 @@ async def run_stage(stage: Stage, task: str, model: str = DEFAULT_MODEL, cwd: Pa
         permission_mode="dontAsk",
         cwd=str(cwd),
         model=model,
-        effort=stage.effort,
+        effort=effort,
         max_turns=stage.max_turns,
         max_budget_usd=stage.max_budget_usd,
         setting_sources=["project"],  # project CLAUDE.md only; ignore the user's personal settings
@@ -125,7 +126,8 @@ async def run_stage(stage: Stage, task: str, model: str = DEFAULT_MODEL, cwd: Pa
         "stage": stage.name,
         "task": task,
         "model": model,
-        "effort": stage.effort,
+        "effort": effort,
+        "retry": retry,
         "prompt_sha": hashlib.sha256(prompt_text.encode()).hexdigest()[:12],
         "git_sha": _git_sha(),
         "started_at": started.isoformat(),

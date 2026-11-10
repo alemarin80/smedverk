@@ -37,10 +37,22 @@ class Config:
     test_agent_writable: tuple = ("app/src/main/java/dev/sindri/*",)
     gate: tuple = (("./gradlew", "lintDebug", "assembleDebug", "--console=plain", "-q"),)
     commit_paths: tuple = ("app", "specs", "checklists")
+    # [effort]: reasoning effort per stage name; "default" covers stages not listed. A retry after failed checks
+    # runs at "escalate" (never lower than the stage's own effort).
+    effort: tuple = (("default", "medium"), ("spec", "high"), ("review-spec", "high"), ("escalate", "high"))
     # [install]
     apk: str = "app/build/outputs/apk/debug/app-debug.apk"
     app_id: str = "dev.sindri"
     activity: str = ".MainActivity"
+
+    def effort_for(self, stage: str, retry: bool = False) -> str:
+        table = dict(self.effort)
+        base = table.get(stage, table.get("default", "high"))
+        if not retry:
+            return base
+        order = ["low", "medium", "high", "xhigh", "max"]
+        esc = table.get("escalate", base)
+        return max(base, esc, key=lambda e: order.index(e) if e in order else -1)
 
     @property
     def package_path(self) -> str:
@@ -68,6 +80,8 @@ def load(product: Path) -> Config:
     flat: dict = {}
     for section in ("product", "tests", "code", "install"):
         flat.update(data.get(section, {}))
+    if "effort" in data:
+        flat["effort"] = tuple((dict(Config.effort) | dict(data["effort"])).items())
     renames = {"description": "description", "run": "tests_run", "dir": "tests_dir", "root": "tests_root",
                "glob": "tests_glob", "results": "tests_results", "writable": "code_writable"}
     out: dict = {}
