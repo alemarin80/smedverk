@@ -89,4 +89,4 @@ def size_finding(text: str, cap: int) -> dict | None:
         return None
     return {"criterion": "general", "category": "scope", "severity": "minor",
             "problem": f"spec has {n} criteria (cap {cap}); big specs cost more in every later stage",
-            "suggestion": f"build the first {cap} now and move the rest to the product backlog with `smedverk defer <spec> AC-{cap + 1} ...`"}
+            "suggestion": f"build the first {cap} now and either park the rest with `smedverk defer <spec> AC-{cap + 1} ...` or start a new spec for them"}
