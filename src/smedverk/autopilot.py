@@ -21,7 +21,7 @@ from pathlib import Path
 from .cost import estimate, load_runs
 from .runner import CFG, REPO
 
-ITEM = re.compile(r"^- \[ \] (\d{3}) (.+?)\s*\[auto\]\s*$")
+ITEM = re.compile(r"^- (?:\[ \] (\d{3}) (.+?)\s*\[auto\]|\[auto\] (\d{3}) (.+?))\s*$")   # `- [ ] 010 Title [auto]` or `- [auto] 010 Title`
 DEFAULT_ESTIMATE = 2.5   # dollars for a whole spec when there is no history yet
 
 
@@ -39,7 +39,7 @@ def parse_todo(text: str) -> list[Item]:
     cur: Item | None = None
     for n, line in enumerate(text.splitlines()):
         if m := ITEM.match(line):
-            cur = Item(m.group(1), m.group(2).strip(), line=n)
+            cur = Item(m.group(1) or m.group(3), (m.group(2) or m.group(4)).strip(), line=n)
             items.append(cur)
         elif cur and line.startswith("  - Goal:"):
             cur.goal = line.split(":", 1)[1].strip()
@@ -48,6 +48,21 @@ def parse_todo(text: str) -> list[Item]:
         elif line and not line.startswith(" "):
             cur = None
     return items
+
+
+def already_built(num: str) -> bool:
+    """A spec branch `spec-NNN-...` exists: built before (possibly not merged yet)."""
+    import subprocess
+    r = subprocess.run(["git", "branch", "--list", f"spec-{num}-*"], cwd=REPO, capture_output=True, text=True)
+    return bool(r.stdout.strip())
+
+
+def dirty_files() -> list[str]:
+    """Uncommitted changes in the paths a run commits: another session may be editing; a run would sweep them into its commit."""
+    import subprocess
+    from .gitflow import _paths
+    r = subprocess.run(["git", "status", "--short", "--", *_paths()], cwd=REPO, capture_output=True, text=True)
+    return [l for l in r.stdout.splitlines() if l.strip() and not l.startswith("??")]
 
 
 def slug(title: str) -> str:
@@ -64,6 +79,22 @@ def write_draft(item: Item) -> Path:
     path.write_text(f"# {item.num}: {item.title}\n\nStatus: draft\n\n## Goal\n{item.goal}\n\n## Out of scope\n{item.scope}\n\n"
                     "## Acceptance criteria\n\n## Decisions\n\n## Open questions\n")
     return path
+
+
+def all_runs() -> list[dict]:
+    """Stage runs of every product next to this one: the quota is one account's, not one product's."""
+    import json
+    runs = list(load_runs())
+    for sib in sorted(REPO.parent.iterdir()) if REPO.parent.exists() else []:
+        if sib != REPO and (sib / "smedverk.toml").exists() and (sib / CFG.state / "runs").exists():
+            for f in sorted((sib / CFG.state / "runs").glob("*.json")):
+                try:
+                    d = json.loads(f.read_text())
+                except ValueError:
+                    continue
+                if "pipeline" not in d and "stage" in d:
+                    runs.append(d)
+    return runs
 
 
 def spent_today(runs: list[dict], today: dt.date | None = None) -> float:
@@ -99,15 +130,18 @@ async def autopilot(budget: float, dry_run: bool = False, run=None, approve_up_t
     out: dict = {"built": [], "waiting": [], "skipped": [], "stopped": None, "spent": 0.0}
     for item in parse_todo(todo.read_text() if todo.exists() else ""):
         label = f"{item.num} {item.title}"
-        if not item.goal or not item.scope:
-            out["skipped"].append(f"{label}: add the '- Goal:' and '- Out of scope:' lines under the TODO item")
+        if already_built(item.num):
             continue
+        if not item.goal:
+            item.goal = item.title if item.title.endswith(".") else item.title + "."
+        if not item.scope:
+            item.scope = "Everything not named in the Goal, including the later items of the TODO list."
         path = spec_path(item)
         if path.exists() and not is_approved(path.read_text()) and re.search(r"^- \*\*AC-", path.read_text(), re.M):
             out["waiting"].append(f"{label}: the draft spec waits for your approval ({path.relative_to(REPO)})")
             continue
         est = estimate(load_runs(), ["spec", "review-spec", "test", "code", "review-code"]) or DEFAULT_ESTIMATE
-        spent = spent_today(load_runs())
+        spent = spent_today(all_runs())
         out["spent"] = round(spent, 2)
         if spent + est > budget:
             out["stopped"] = f"budget: ${spent:.2f} spent today, next spec about ${est:.2f}, daily budget ${budget:.2f}"
@@ -115,6 +149,10 @@ async def autopilot(budget: float, dry_run: bool = False, run=None, approve_up_t
         if dry_run:
             out["built"].append(f"{label}: would run (about ${est:.2f})")
             continue
+        if dirty := dirty_files():
+            out["stopped"] = (f"uncommitted changes in {len(dirty)} file(s) that a run would commit (another session editing?): "
+                              + ", ".join(l[3:] for l in dirty[:3]) + "; commit or stash them first")
+            break
         if not path.exists():
             write_draft(item)
         result = await run(path, auto_approve=False, ask=lambda q: False, approve_up_to=cap)
@@ -131,7 +169,7 @@ async def autopilot(budget: float, dry_run: bool = False, run=None, approve_up_t
             out["waiting"].append(f"{label}: {result['reason']}")
         else:
             out["waiting"].append(f"{label}: stopped at {result['stage']}: {result['reason'][:200]}")
-    out["spent"] = round(spent_today(load_runs()), 2)
+    out["spent"] = round(spent_today(all_runs()), 2)
     if not dry_run:
         notify(f"autopilot: {len(out['built'])} built, {len(out['waiting'])} waiting for you")
     return out
