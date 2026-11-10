@@ -24,6 +24,8 @@ def wants_review(spec: Path, review: bool | None) -> bool:
 
 
 SKIPPED = {"verdict": "pass", "findings": []}
+SPEC_REVIEW_ROUNDS = 1  # the spec reviewer runs at most this many times; later revisions are checked by the free lint only
+SPEC_POLISH = False     # no extra author run for minor findings on specs (minors stay listed as open findings)
 POLISH_MINORS = True  # after a pass, one extra author run applies the minor findings; its result is re-checked by the free gates, not re-reviewed
 
 
@@ -88,6 +90,7 @@ async def spec_pipeline(path: Path, author_model: str = AUTHOR_MODEL, review_mod
     records: list[dict] = []
     rounds: list[dict] = []
     polished = False
+    reviews = 0
 
     print(f"[1] spec agent ({author_model})")
     records.append(await run_stage(author_stage(path), f"Specify the feature in {_rel(path)}.", model=author_model, log_name=path.stem, quiet=True))
@@ -97,18 +100,20 @@ async def spec_pipeline(path: Path, author_model: str = AUTHOR_MODEL, review_mod
         if errors:
             verdict = {"verdict": "revise", "findings": []}
             print(f"    lint: {len(errors)} error(s)")
-        elif polished:
+        elif polished or reviews >= SPEC_REVIEW_ROUNDS:
+            print("    lint ok · review budget spent, not re-reviewing")
             verdict = SKIPPED
         else:
             print(f"    lint ok · reviewing ({review_model})")
             verdict, rec = await review(path, review_model)
             records.append(rec)
+            reviews += 1
         blockers = [f for f in verdict["findings"] if f["severity"] == "blocker"]
         minors = [f for f in verdict["findings"] if f["severity"] == "minor"]
         rounds.append({"round": rnd, "lint_errors": errors, "verdict": verdict["verdict"], "blockers": len(blockers), "minors": len(minors), "findings": verdict["findings"]})
         print(f"    round {rnd}: {verdict['verdict']} · {len(blockers)} blocker(s), {len(minors)} minor")
         if not errors and verdict["verdict"] == "pass":
-            if POLISH_MINORS and minors and not polished and rnd < MAX_REVISIONS:
+            if SPEC_POLISH and POLISH_MINORS and minors and not polished and rnd < MAX_REVISIONS:
                 polished = True
                 print(f"[{rnd + 2}] spec agent applies {len(minors)} minor finding(s)")
                 records.append(await run_stage(author_stage(path), _polish_task(f"The spec in {_rel(path)}", minors),
@@ -142,6 +147,7 @@ async def spec_pipeline(path: Path, author_model: str = AUTHOR_MODEL, review_mod
         "review_model": review_model,
         "finished_at": dt.datetime.now(dt.timezone.utc).isoformat(),
         "revisions": len([r for r in records if r["stage"] == "spec"]) - 1,
+        "reviews": reviews,
         "final_verdict": "pass" if (not final_errors and final["verdict"] == "pass") else "needs_human",
         "open_findings": lint_findings + final["findings"],
         "spec_lines": len(path.read_text().splitlines()),

@@ -11,24 +11,32 @@ What we changed in the factory to spend less quota or avoid wasted runs, and wha
 
 Share of $25.98 over the three specs: spec and spec review 43% (inflated by the comparison runs), tests and test review 41%, code and code review 16%.
 
+## How each change is measured
+Every run log in `.smedverk/runs/` records `git_sha`, `prompt_sha`, `model`, `effort`, `retry`, `cost_usd`, `num_turns` and `usage`; spec summaries also record `reviews` and `revisions`. A change's effect is the difference between runs before and after its commit, on the same frozen ticket where possible (`smedverk eval compare`). Per-change signal:
+- E07 effort: `effort` and `retry` per stage; compare output tokens and `cost_usd` of test/code stages, and how often `retry` is true.
+- E08 test reviewer: no `review-tests` run in the test pipeline summary; compare tests-stage total cost.
+- E09 prepare: number of code stages ending `blocked`.
+- E10 spec review cap: `reviews` is at most 1 and no polish run; compare spec-pipeline `cost_usd`.
+Rule: one change per commit, one row per change, so each row can be measured alone.
+
 ## Changes
-| Date | Commit | Change | Expected | Measured |
-|---|---|---|---|---|
-| 2026-11-02 | `5d969f0`, `9e383c8` | `amend`: amended criteria count as covered; empty test files are deleted | stops a blocked code stage after an amend ($1-4 per hit) | 003's amend ran clean; no blocked run since |
-| 2026-11-02 | `e30fbc5` | State folders are created on the first run in a new product | avoids a crash on the first run | fixed; cost of the crash was $0 |
-| 2026-11-02 | `d3a96b1` | `smedverk defer`: move a blocking criterion to the product TODO | avoids paying for extra revision rounds on one hard criterion | used once by hand on 001 (kost 16 criteria instead of 17) |
-| 2026-11-02 | `6cdfc4e` | Lint: decisions made before the spec stage must survive its rewrites | avoids a rewrite round caused by a dropped decision | not yet measured |
-| 2026-11-02 | `ddcea37` | `smedverk eval run` and `eval compare`: same ticket, different models | makes the next rows measurable | see the next row |
-| 2026-11-03 | `620d956` | Spec stage default model: Opus to Sonnet | about half the spec-stage cost | **$1.41 to $0.69 average per spec stage**, 3 frozen tickets, all 3 passed review on both. Caveats: 3 tickets, Sonnet reviewer, quality not judged by hand |
-| 2026-11-10 | `9774ac8` | Effort per stage in `[effort]` of `smedverk.toml`: `medium` for test, code and code/test reviews, `high` kept for spec stages; a retry after failed checks escalates to `high` | lower output tokens on first attempts; escalation protects pass rate | not yet measured (needs frozen-ticket runs; paid, ask first) |
-| 2026-11-10 | `45beabf` | Test reviewer off by default; the free checks are the gate, `--review` turns it on | about $1 per spec | not yet measured |
-| 2026-11-10 | `f339015` | `prepare` commands in `[code]` run before the code stage | avoids blocked code stages ($1.5-4.6 each; hit twice in kost) | not yet measured; needs kost to set `prepare` |
+| ID | Date | Commit | Change | Expected | Measured |
+|---|---|---|---|---|---|
+| E01 | 2026-11-02 | `5d969f0`, `9e383c8` | `amend`: amended criteria count as covered; empty test files are deleted | stops a blocked code stage after an amend ($1-4 per hit) | 003's amend ran clean; no blocked run since |
+| E02 | 2026-11-02 | `e30fbc5` | State folders are created on the first run in a new product | avoids a crash on the first run | fixed; cost of the crash was $0 |
+| E03 | 2026-11-02 | `d3a96b1` | `smedverk defer`: move a blocking criterion to the product TODO | avoids paying for extra revision rounds on one hard criterion | used once by hand on 001 (kost 16 criteria instead of 17) |
+| E04 | 2026-11-02 | `6cdfc4e` | Lint: decisions made before the spec stage must survive its rewrites | avoids a rewrite round caused by a dropped decision | not yet measured |
+| E05 | 2026-11-02 | `ddcea37` | `smedverk eval run` and `eval compare`: same ticket, different models | makes the next rows measurable | see the next row |
+| E06 | 2026-11-03 | `620d956` | Spec stage default model: Opus to Sonnet | about half the spec-stage cost | **$1.41 to $0.69 average per spec stage**, 3 frozen tickets, all 3 passed review on both. Caveats: 3 tickets, Sonnet reviewer, quality not judged by hand |
+| E07 | 2026-11-10 | `9774ac8` | Effort per stage in `[effort]` of `smedverk.toml`: `medium` for test, code and code/test reviews, `high` kept for spec stages; a retry after failed checks escalates to `high` | lower output tokens on first attempts; escalation protects pass rate | not yet measured (needs frozen-ticket runs; paid, ask first) |
+| E08 | 2026-11-10 | `45beabf` | Test reviewer off by default; the free checks are the gate, `--review` turns it on | about $1 per spec | not yet measured |
+| E09 | 2026-11-10 | `f339015` | `prepare` commands in `[code]` run before the code stage | avoids blocked code stages ($1.5-4.6 each; hit twice in kost) | not yet measured; needs kost to set `prepare` |
+| E10 | 2026-11-10 | `9b44fdf` | Spec review capped at one round (`SPEC_REVIEW_ROUNDS = 1`), no polish pass on specs (`SPEC_POLISH = False`). After the one review, a revision is checked by the free lint only. Minor findings stay listed as open findings | $0.3-1 per spec (one fewer reviewer run, one fewer author run) | not yet measured |
 
 ## Planned (not done yet)
 | Change | Expected |
 |---|---|
 | Cap specs at about 10 criteria, offer `defer` for the rest | 001-size specs cost about 40% more than 9-10 criteria specs |
-| Cap spec review at one round, no polish pass | $0.3-1 per spec |
 | Narrower file reading per stage | fewer cached tokens per stage |
 
 ## Later: visuals

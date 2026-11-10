@@ -192,28 +192,49 @@ def test_spec_summary_is_short_and_splits_manual_checks():
     assert "YOU CHECK ON THE PHONE:\n  - AC-2b: On the phone, tap Refresh." in out
 
 
-def test_spec_pipeline_applies_minors_once_without_rereview(tmp_path, monkeypatch):
+def _spec_pipeline_calls(tmp_path, monkeypatch, review_findings, polish):
     import asyncio
     import smedverk.pipeline as pl
     spec = tmp_path / "009-x.md"
     spec.write_text("# 009: X\n\nStatus: draft\n")
     monkeypatch.setattr(pl, "REPO", tmp_path)
+    monkeypatch.setattr(pl, "SPEC_POLISH", polish)
     calls = []
     async def fake_stage(stage, task, **kw):
         calls.append(("author" if stage.name == "spec" else stage.name, "polish" if "minor findings" in task else "write"))
         return {"stage": stage.name, "cost_usd": 0.1, "prompt_sha": "x"}
     async def fake_review(path, model):
         calls.append(("review", ""))
-        return {"verdict": "pass", "findings": [{"criterion": "AC-1", "category": "ambiguity", "severity": "minor",
-                                                  "problem": "p", "suggestion": "s"}]}, {"stage": "review-spec", "cost_usd": 0.1, "prompt_sha": "x"}
+        verdict = "revise" if any(f["severity"] == "blocker" for f in review_findings) else "pass"
+        return {"verdict": verdict, "findings": review_findings}, {"stage": "review-spec", "cost_usd": 0.1, "prompt_sha": "x"}
     monkeypatch.setattr(pl, "run_stage", fake_stage)
     monkeypatch.setattr(pl, "review", fake_review)
     monkeypatch.setattr(pl, "lint", lambda *a, **k: [])
     monkeypatch.setattr(pl, "RUNS", tmp_path)
     monkeypatch.setattr(pl, "tag_counts", lambda t: {})
-    s = asyncio.run(pl.spec_pipeline(spec))
+    return calls, asyncio.run(pl.spec_pipeline(spec))
+
+
+MINOR = {"criterion": "AC-1", "category": "ambiguity", "severity": "minor", "problem": "p", "suggestion": "s"}
+
+
+def test_spec_pipeline_no_polish_by_default(tmp_path, monkeypatch):
+    calls, s = _spec_pipeline_calls(tmp_path, monkeypatch, [MINOR], polish=False)
+    assert calls == [("author", "write"), ("review", "")]
+    assert s["final_verdict"] == "pass" and s["reviews"] == 1
+
+
+def test_spec_pipeline_polish_when_enabled(tmp_path, monkeypatch):
+    calls, s = _spec_pipeline_calls(tmp_path, monkeypatch, [MINOR], polish=True)
     assert calls == [("author", "write"), ("review", ""), ("author", "polish")]
     assert s["final_verdict"] == "pass"
+
+
+def test_spec_pipeline_reviews_once_then_revises_without_rereview(tmp_path, monkeypatch):
+    blocker = dict(MINOR, severity="blocker")
+    calls, s = _spec_pipeline_calls(tmp_path, monkeypatch, [blocker], polish=False)
+    assert calls == [("author", "write"), ("review", ""), ("author", "write")]
+    assert s["reviews"] == 1
 
 
 def test_run_resumes_at_code_when_tests_are_already_locked(tmp_path, monkeypatch):
