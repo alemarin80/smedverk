@@ -39,6 +39,7 @@ class Config:
     test_agent_writable: tuple = ("app/src/main/java/dev/sindri/*",)
     gate: tuple = (("./gradlew", "lintDebug", "assembleDebug", "--console=plain", "-q"),)
     prepare: tuple = ()                      # commands run before the code stage (e.g. generate data the coder cannot fetch)
+    auto_test_fix: int = 1                   # fix rounds per run when the coder is blocked by a locked test (0 = stop and ask)
     commit_paths: tuple = ("app", "specs", "checklists")
     # [effort]: reasoning effort per stage name; "default" covers stages not listed. A retry after failed checks
     # runs at "escalate" (never lower than the stage's own effort).

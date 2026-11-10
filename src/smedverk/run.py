@@ -15,6 +15,7 @@ from .lint import tag_counts
 from .pipeline import (AUTHOR_MODEL, CODE_MODEL, REVIEW_MODEL, TEST_MODEL, changed_files, code_pipeline, spec_pipeline,
                        tests_pipeline)
 from .runner import CFG, REPO, RUNS
+from .testfix import fix_blocked_test
 
 STAGES = ["spec", "review-spec", "test", "review-tests", "code", "review-code"]
 
@@ -142,9 +143,11 @@ async def run_all(spec: Path, auto_approve: bool = False, review: bool | None = 
     m = {"spec": AUTHOR_MODEL, "test": TEST_MODEL, "code": CODE_MODEL, "review": REVIEW_MODEL, **(models or {})}
     start_cost = sum(r.get("cost_usd") or 0 for r in load_runs())
 
+    fixes: list[str] = []
+
     def finish(outcome: str, stage: str, reason: str = "") -> dict:
         cost = sum(r.get("cost_usd") or 0 for r in load_runs()) - start_cost
-        return {"outcome": outcome, "stage": stage, "reason": reason, "cost_usd": round(cost, 2)}
+        return {"outcome": outcome, "stage": stage, "reason": reason, "cost_usd": round(cost, 2), "test_fixes": fixes}
 
     est = estimate(load_runs(), STAGES)
     print(f"estimated cost for the whole run: {'about $%.2f' % est if est else 'unknown'} (API-equivalent, counts against your quota)")
@@ -197,6 +200,19 @@ async def run_all(spec: Path, auto_approve: bool = False, review: bool | None = 
 
     write_status(spec, "code")
     c = await code_pipeline(spec, m["code"], m["review"], review)
+    for _ in range(CFG.auto_test_fix):
+        if not c.get("blocked"):
+            break
+        print(f"[fix] the coder is blocked by a locked test; asking the test agent for one fix: {c['blocked'][:150]}")
+        write_status(spec, "test-fix")
+        ok, text = await fix_blocked_test(spec, c["blocked"], m["test"])
+        if not ok:
+            print(f"    no fix applied: {text}")
+            break
+        fixes.append(text)
+        print("    test fixed and locked again. Change:\n" + text)
+        write_status(spec, "code")
+        c = await code_pipeline(spec, m["code"], m["review"], review)
     if c["final_verdict"] != "pass":
         return finish("stopped", "code", (c.get("blocked") or "the code needs your attention: " + "; ".join(f["problem"][:120] for f in c["open_findings"][:3])))
     return finish("done", "code")
@@ -209,6 +225,8 @@ def print_result(spec: Path, result: dict) -> None:
     print(f"\n{mark} · ${result['cost_usd']:.2f} this run (API-equivalent)")
     if result["reason"]:
         print(f"  {result['reason']}")
+    for d in result.get("test_fixes", []):
+        print("  A locked test was fixed automatically during this run; please look at the change:\n" + d)
     print(report(spec.name))
     if result["outcome"] == "done":
         print(f"  {len(changed_files())} production file(s) changed. Check on the phone, then commit.")

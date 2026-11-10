@@ -444,3 +444,35 @@ def test_auto_approve_rules_and_card():
     assert run.open_questions(with_q) == ["Which name? Recommend A."] and not run.can_auto_approve(with_q, 5)
     card = run.decision_card("approve", ["fact"], "reply go")
     assert "Your job" in card and "reply go" in card and "fact" in card and card.startswith("+")
+
+
+def test_blocked_coder_gets_one_automatic_test_fix(tmp_path, monkeypatch):
+    import asyncio
+    import smedverk.run as run
+    spec = tmp_path / "009-x.md"
+    spec.write_text("# 9: X\n\nStatus: approved\n\n## Goal\ng\n\n## Out of scope\no\n")
+    runs = []
+    async def fake_code(p, *a):
+        runs.append("code")
+        return {"final_verdict": "pass", "open_findings": []} if len(runs) > 1 else {"final_verdict": "needs_human", "open_findings": [], "blocked": "BLOCKED: t: x"}
+    async def fake_fix(p, blocked, model): return True, "-old\n+new"
+    monkeypatch.setattr(run, "code_pipeline", fake_code)
+    monkeypatch.setattr(run, "fix_blocked_test", fake_fix)
+    monkeypatch.setattr(run, "tests_locked", lambda s: True)
+    monkeypatch.setattr(run, "RUNS", tmp_path)
+    r = asyncio.run(run.run_all(spec))
+    assert r["outcome"] == "done" and runs == ["code", "code"] and r["test_fixes"] == ["-old\n+new"]
+    monkeypatch.setattr(run, "fix_blocked_test", lambda *a: _no_fix())
+    runs.clear()
+    async def still_blocked(p, *a):
+        runs.append("code"); return {"final_verdict": "needs_human", "open_findings": [], "blocked": "BLOCKED: t: x"}
+    monkeypatch.setattr(run, "code_pipeline", still_blocked)
+    async def no_fix(p, b, m): return False, "nothing wrong"
+    monkeypatch.setattr(run, "fix_blocked_test", no_fix)
+    r = asyncio.run(run.run_all(spec))
+    assert r["outcome"] == "stopped" and runs == ["code"] and r["test_fixes"] == []
+
+
+def test_testfix_diff_helpers():
+    from smedverk.testfix import diff_of
+    assert diff_of({"a": "x\n"}, {"a": "y\n"}).count("\n") >= 3 and diff_of({"a": "x"}, {"a": "x"}) == ""

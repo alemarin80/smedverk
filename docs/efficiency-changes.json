@@ -218,5 +218,18 @@
   "kind": "workflow",
   "expected": "fewer open questions per spec",
   "measured": "not yet measured"
+ },
+ {
+  "id": "E17",
+  "date": "2026-11-10",
+  "commits": [
+   "ef48d99"
+  ],
+  "at": "2026-11-10T13:25:36+01:00",
+  "title": "Automatic test fix round when the coder is blocked by a locked test",
+  "stages": [],
+  "kind": "workflow",
+  "expected": "saves a human stop per bad test; about $0.4 per fix",
+  "measured": "not yet measured"
  }
 ]
