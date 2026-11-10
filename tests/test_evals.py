@@ -71,3 +71,23 @@ def test_compare_shows_models_side_by_side():
           {"ticket": "001-a.md", "model": "claude-sonnet-5-5", "cost_usd": 1.0, "revisions": 2, "final_verdict": "needs_human", "criteria_by_tag": {"unit": 4}}]
     out = evals.compare(rs)
     assert "$2.00 1rev 5AC pass" in out and "$1.00 2rev 4AC needs_human" in out and "average" in out
+
+
+def test_change_effects_and_chart():
+    from smedverk import evals
+    rs = [{"when": f"2026-11-0{d} 10:00", "spec": f"00{d}", "stage": "spec", "model": "m", "cost": c, "secs": 1, "revisions": 0, "pass": True, "frozen": False}
+          for d, c in ((1, 1.0), (2, 1.2), (4, 0.6), (5, 0.8))]
+    ch = [{"id": "E99", "title": "t", "stages": ["spec"], "at": "2026-11-03T09:00:00+01:00"}, {"id": "E98", "title": "x", "stages": [], "at": "2026-11-03T09:00:00+01:00"}]
+    [e] = evals.change_effects(rs, ch)
+    assert (e["n_before"], e["n_after"]) == (2, 2) and round(e["before"], 2) == 1.1 and round(e["after"], 2) == 0.7
+    svg = evals.stage_chart("spec", rs, ch)
+    assert "E99" in svg and "E98" not in svg and svg.count("<circle") == 4
+    assert evals.stage_chart("code", rs, ch) == ""
+
+
+def test_changes_file_matches_efficiency_doc():
+    import json, re
+    from smedverk import evals
+    ids_json = {c["id"] for c in json.loads(evals.CHANGES.read_text())}
+    ids_doc = set(re.findall(r"^\| (E\d\d) \|", (evals.CHANGES.parent / "EFFICIENCY.md").read_text(), re.M))
+    assert ids_json == ids_doc, "docs/efficiency-changes.json and docs/EFFICIENCY.md list different changes"

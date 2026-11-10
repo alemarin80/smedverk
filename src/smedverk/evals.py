@@ -102,9 +102,68 @@ def summary(rs: list[dict]) -> list[dict]:
              "revisions": statistics.mean(x["revisions"] for x in g)} for (s, m), g in sorted(groups.items())]
 
 
+CHANGES = runner.SMEDVERK / "docs" / "efficiency-changes.json"   # the efficiency log in machine form (ids match docs/EFFICIENCY.md)
+
+
+def load_changes() -> list[dict]:
+    return json.loads(CHANGES.read_text()) if CHANGES.exists() else []
+
+
+def _local(at: str) -> str:
+    return at[:16].replace("T", " ")
+
+
+def change_effects(rs: list[dict], changes: list[dict]) -> list[dict]:
+    """Per change: average cost of its stages' pipeline runs before and after the change commit (same clock as the run logs)."""
+    out = []
+    for c in changes:
+        if not c.get("stages") or not c.get("at"):
+            continue
+        mine = [r for r in rs if r["stage"] in c["stages"]]
+        before = [r["cost"] for r in mine if r["when"] < _local(c["at"])]
+        after = [r["cost"] for r in mine if r["when"] >= _local(c["at"])]
+        out.append({"id": c["id"], "title": c["title"], "stages": c["stages"], "n_before": len(before), "n_after": len(after),
+                    "before": statistics.mean(before) if before else None, "after": statistics.mean(after) if after else None})
+    return out
+
+
+def stage_chart(stage: str, rs: list[dict], changes: list[dict]) -> str:
+    """Cost per pipeline run, in run order, with a dashed marker where each change for this stage was committed."""
+    pts = sorted((r for r in rs if r["stage"] == stage), key=lambda r: r["when"])
+    if not pts:
+        return ""
+    W, H, L, B, T, R = 640, 190, 44, 26, 22, 12
+    top = max(max(r["cost"] for r in pts), 0.5) * 1.1
+    n = len(pts)
+    x = lambda i: L + (W - L - R) * (i / max(n - 1, 1) if n > 1 else 0.5)
+    y = lambda v: T + (H - T - B) * (1 - v / top)
+    g = [f'<line class="grid" x1="{L}" x2="{W - R}" y1="{y(v):.1f}" y2="{y(v):.1f}"/><text class="axis" x="{L - 6}" y="{y(v) + 4:.1f}" text-anchor="end">${v:.0f}</text>'
+         for v in range(0, int(top) + 1, max(1, int(top // 4)))]
+    marks = []
+    for c in changes:
+        if stage in c.get("stages", []) and c.get("at"):
+            k = sum(1 for r in pts if r["when"] < _local(c["at"]))
+            if 0 < k < n or k == n:
+                mx = x(k - 0.5) if 0 < k <= n else L
+                marks.append((mx, c["id"], c["title"]))
+    ml = "".join(f'<line class="chg" x1="{mx:.1f}" x2="{mx:.1f}" y1="{T}" y2="{H - B}"><title>{html.escape(cid + ": " + t)}</title></line>'
+                 f'<text class="axis" x="{mx + 2:.1f}" y="{T - 6 - 9 * (j % 2)}" >{cid}</text>' for j, (mx, cid, t) in enumerate(marks))
+    line = " ".join(f"{x(i):.1f},{y(r['cost']):.1f}" for i, r in enumerate(pts))
+    dots = "".join(f'<circle class="pt{" fail" if not r["pass"] else ""}" cx="{x(i):.1f}" cy="{y(r["cost"]):.1f}" r="4"><title>{html.escape(r["when"] + " " + r["spec"])} · ${r["cost"]:.2f} · {r["revisions"]} rev</title></circle>'
+                   for i, r in enumerate(pts))
+    return (f'<figure><figcaption>{html.escape(stage)}: cost per run (oldest left; dashed line = efficiency change committed)</figcaption>'
+            f'<svg viewBox="0 0 {W} {H}" role="img" aria-label="Cost per {html.escape(stage)} run">{"".join(g)}{ml}'
+            f'<polyline class="ln" points="{line}"/>{dots}</svg></figure>')
+
+
 def dashboard() -> str:
     rs = rows()
+    changes = load_changes()
     e = html.escape
+    charts = "".join(stage_chart(st, rs, changes) for st in ("spec", "tests", "code"))
+    fmt = lambda v: "-" if v is None else f"${v:.2f}"
+    erows = "".join(f"<tr><td>{e(x['id'])}</td><td>{e(x['title'].replace('`', '')[:90])}</td><td>{e(', '.join(x['stages']))}</td>"
+                    f"<td>{fmt(x['before'])} ({x['n_before']})</td><td>{fmt(x['after'])} ({x['n_after']})</td></tr>" for x in change_effects(rs, changes))
     srows = "".join(f"<tr><td>{e(s['stage'])}</td><td>{e(s['model'])}</td><td>{s['runs']}</td><td>{s['pass_rate']:.0%}</td>"
                     f"<td>${s['cost']:.2f}</td><td>{s['secs']:.0f}s</td><td>{s['revisions']:.1f}</td></tr>" for s in summary(rs))
     rrows = "".join(f"<tr><td>{e(r['when'])}</td><td>{e(r['spec'])}{' ❄' if r['frozen'] else ''}</td><td>{e(r['stage'])}</td>"
@@ -113,9 +172,18 @@ def dashboard() -> str:
     return f"""<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Smedverk metrics</title>
 <style>:root{{color-scheme:light dark}}body{{font:15px system-ui;margin:2rem auto;max-width:60rem;padding:0 1rem}}
-table{{border-collapse:collapse;width:100%;margin:.5rem 0 2rem}}th,td{{text-align:left;padding:.3rem .6rem;border-bottom:1px solid #8884}}</style>
+table{{border-collapse:collapse;width:100%;margin:.5rem 0 2rem}}th,td{{text-align:left;padding:.3rem .6rem;border-bottom:1px solid #8884}}
+:root{{--ink2:#52514e;--s1:#2a78d6;--bad:#c4321f}}@media (prefers-color-scheme:dark){{:root{{--ink2:#c3c2b7;--s1:#3987e5;--bad:#ef6b57}}}}
+figure{{margin:1rem 0}}figcaption{{color:var(--ink2);font-size:13px}}svg{{width:100%;height:auto}}
+.grid{{stroke:#8884}}.axis{{fill:var(--ink2);font-size:10px}}.chg{{stroke:var(--ink2);stroke-dasharray:4 3;stroke-width:1}}
+.ln{{fill:none;stroke:var(--s1);stroke-width:2}}.pt{{fill:var(--s1)}}.pt.fail{{fill:var(--bad)}}</style>
 <h1>Smedverk metrics</h1>
 <p>{len(rs)} pipeline runs · {len(tickets())} frozen tickets (❄). $ are API-equivalent estimates.</p>
+<h2>Cost per run, with efficiency changes</h2>
+{charts}
+<h2>Before and after each change</h2>
+<p>Average cost of the affected stage's runs before and after the change commit (runs in brackets). Few runs means no conclusion yet; other changes overlap in time.</p>
+<table><tr><th>ID<th>Change<th>Stages<th>Before<th>After</tr>{erows}</table>
 <h2>By stage and model</h2>
 <table><tr><th>Stage<th>Model<th>Runs<th>Pass rate<th>Avg cost<th>Avg time<th>Avg revisions</tr>{srows}</table>
 <h2>All runs</h2>

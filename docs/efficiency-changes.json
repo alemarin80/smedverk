@@ -1,0 +1,183 @@
+[
+ {
+  "id": "E01",
+  "date": "2026-11-02",
+  "commits": [
+   "5d969f0",
+   "9e383c8"
+  ],
+  "at": "2026-11-02T14:41:06+01:00",
+  "title": "`amend`: amended criteria count as covered; empty test files are deleted",
+  "stages": [
+   "code"
+  ],
+  "expected": "stops a blocked code stage after an amend ($1-4 per hit)",
+  "measured": "003's amend ran clean; no blocked run since"
+ },
+ {
+  "id": "E02",
+  "date": "2026-11-02",
+  "commits": [
+   "e30fbc5"
+  ],
+  "at": "2026-11-02T16:25:41+01:00",
+  "title": "State folders are created on the first run in a new product",
+  "stages": [],
+  "expected": "avoids a crash on the first run",
+  "measured": "fixed; cost of the crash was $0"
+ },
+ {
+  "id": "E03",
+  "date": "2026-11-02",
+  "commits": [
+   "d3a96b1"
+  ],
+  "at": "2026-11-02T16:35:34+01:00",
+  "title": "`smedverk defer`: move a blocking criterion to the product TODO",
+  "stages": [
+   "spec"
+  ],
+  "expected": "avoids paying for extra revision rounds on one hard criterion",
+  "measured": "used once by hand on 001 (kost 16 criteria instead of 17)"
+ },
+ {
+  "id": "E04",
+  "date": "2026-11-02",
+  "commits": [
+   "6cdfc4e"
+  ],
+  "at": "2026-11-02T21:34:39+01:00",
+  "title": "Lint: decisions made before the spec stage must survive its rewrites",
+  "stages": [
+   "spec"
+  ],
+  "expected": "avoids a rewrite round caused by a dropped decision",
+  "measured": "not yet measured"
+ },
+ {
+  "id": "E05",
+  "date": "2026-11-02",
+  "commits": [
+   "ddcea37"
+  ],
+  "at": "2026-11-03T09:09:19+01:00",
+  "title": "`smedverk eval run` and `eval compare`: same ticket, different models",
+  "stages": [],
+  "expected": "makes the next rows measurable",
+  "measured": "see the next row"
+ },
+ {
+  "id": "E06",
+  "date": "2026-11-03",
+  "commits": [
+   "620d956"
+  ],
+  "at": "2026-11-03T09:28:38+01:00",
+  "title": "Spec stage default model: Opus to Sonnet",
+  "stages": [
+   "spec"
+  ],
+  "expected": "about half the spec-stage cost",
+  "measured": "**$1.41 to $0.69 average per spec stage**, 3 frozen tickets, all 3 passed review on both. Caveats: 3 tickets, Sonnet reviewer, quality not judged by hand"
+ },
+ {
+  "id": "E07",
+  "date": "2026-11-10",
+  "commits": [
+   "9774ac8"
+  ],
+  "at": "2026-11-10T10:53:02+01:00",
+  "title": "Effort per stage in `[effort]` of `smedverk.toml`: `medium` for test, code and code/test reviews, `high` kept for spec stages; a retry after failed checks escalates to `high`",
+  "stages": [
+   "tests",
+   "code"
+  ],
+  "expected": "lower output tokens on first attempts; escalation protects pass rate",
+  "measured": "not yet measured (needs frozen-ticket runs; paid, ask first)"
+ },
+ {
+  "id": "E08",
+  "date": "2026-11-10",
+  "commits": [
+   "45beabf"
+  ],
+  "at": "2026-11-10T11:27:41+01:00",
+  "title": "Test reviewer off by default; the free checks are the gate, `--review` turns it on",
+  "stages": [
+   "tests"
+  ],
+  "expected": "about $1 per spec",
+  "measured": "not yet measured"
+ },
+ {
+  "id": "E09",
+  "date": "2026-11-10",
+  "commits": [
+   "f339015"
+  ],
+  "at": "2026-11-10T11:43:01+01:00",
+  "title": "`prepare` commands in `[code]` run before the code stage",
+  "stages": [
+   "code"
+  ],
+  "expected": "avoids blocked code stages ($1.5-4.6 each; hit twice in kost)",
+  "measured": "not yet measured; kost set `prepare` in `9a74ac3` (downloads foods.json, regenerates foods.tsv), untested"
+ },
+ {
+  "id": "E10",
+  "date": "2026-11-10",
+  "commits": [
+   "9b44fdf"
+  ],
+  "at": "2026-11-10T11:48:42+01:00",
+  "title": "Spec review capped at one round (`SPEC_REVIEW_ROUNDS = 1`), no polish pass on specs (`SPEC_POLISH = False`). After the one review, a revision is checked by the free lint only. Minor findings stay listed as open findings",
+  "stages": [
+   "spec"
+  ],
+  "expected": "$0.3-1 per spec (one fewer reviewer run, one fewer author run)",
+  "measured": "not yet measured"
+ },
+ {
+  "id": "E11",
+  "date": "2026-11-10",
+  "commits": [
+   "dee1dca"
+  ],
+  "at": "2026-11-10T11:49:39+01:00",
+  "title": "Spec size cap of 10 criteria (`max_criteria` in `[product]`, 0 = off): the spec prompt tells the author to aim for at most 10 (and recommend deferrals as an open question), and a spec above the cap gets a non-blocking note suggesting `smedverk defer`. Not a lint error, so it never triggers a paid revision",
+  "stages": [
+   "spec"
+  ],
+  "expected": "001-size specs (17 criteria) cost about 40% more than 9-10 criteria specs",
+  "measured": "not yet measured; check `criteria_by_tag` totals of new specs and the `prompt_sha` change. A `split` command was considered and deferred until this is measured (see TODO)"
+ },
+ {
+  "id": "E12",
+  "date": "2026-11-10",
+  "commits": [
+   "a60798f"
+  ],
+  "at": "2026-11-10T12:36:42+01:00",
+  "title": "Spec prompt: read first, write the whole file once, at most one Edit per problem area when revising, no re-read after writing (new `## Working efficiently` section; changes `prompt_sha` of the spec stage)",
+  "stages": [
+   "spec"
+  ],
+  "expected": "fewer turns per spec-stage run (baseline: 241 turns over 18 runs, about 13 per run, 86 Edits vs 5 Writes)",
+  "measured": "not yet measured; compare `num_turns` and tool_calls (Edit vs Write counts) of spec runs with the new `prompt_sha` against the baseline. Risk: a whole-file Write could alter the human-owned Goal; lint catches that"
+ },
+ {
+  "id": "E13",
+  "date": "2026-11-10",
+  "commits": [
+   "fba10bb"
+  ],
+  "at": "2026-11-10T12:38:40+01:00",
+  "title": "Test and code prompts: Working efficiently section (whole-file writes, run_tests once after everything is written)",
+  "stages": [
+   "tests",
+   "code"
+  ],
+  "expected": "fewer turns in the two most expensive stages",
+  "measured": "not yet measured"
+ }
+]

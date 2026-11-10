@@ -17,6 +17,7 @@ Every run log in `.smedverk/runs/` records `git_sha`, `prompt_sha`, `model`, `ef
 - E08 test reviewer: no `review-tests` run in the test pipeline summary; compare tests-stage total cost.
 - E09 prepare: number of code stages ending `blocked`.
 - E10 spec review cap: `reviews` is at most 1 and no polish run; compare spec-pipeline `cost_usd`.
+E13 test/code turns: `num_turns` and Edit/Write counts of `test` and `code` runs, split by `prompt_sha`.
 E12 spec turns: `num_turns` and the Edit/Write counts in `tool_calls` of `spec` runs, split by `prompt_sha`.
 E11 spec size cap: total of `criteria_by_tag` per spec summary, and total cost per spec by criteria count.
 Rule: one change per commit, one row per change, so each row can be measured alone.
@@ -36,15 +37,15 @@ Rule: one change per commit, one row per change, so each row can be measured alo
 | E10 | 2026-11-10 | `9b44fdf` | Spec review capped at one round (`SPEC_REVIEW_ROUNDS = 1`), no polish pass on specs (`SPEC_POLISH = False`). After the one review, a revision is checked by the free lint only. Minor findings stay listed as open findings | $0.3-1 per spec (one fewer reviewer run, one fewer author run) | not yet measured |
 | E11 | 2026-11-10 | `dee1dca` | Spec size cap of 10 criteria (`max_criteria` in `[product]`, 0 = off): the spec prompt tells the author to aim for at most 10 (and recommend deferrals as an open question), and a spec above the cap gets a non-blocking note suggesting `smedverk defer`. Not a lint error, so it never triggers a paid revision | 001-size specs (17 criteria) cost about 40% more than 9-10 criteria specs | not yet measured; check `criteria_by_tag` totals of new specs and the `prompt_sha` change. A `split` command was considered and deferred until this is measured (see TODO) |
 | E12 | 2026-11-10 | `a60798f` | Spec prompt: read first, write the whole file once, at most one Edit per problem area when revising, no re-read after writing (new `## Working efficiently` section; changes `prompt_sha` of the spec stage) | fewer turns per spec-stage run (baseline: 241 turns over 18 runs, about 13 per run, 86 Edits vs 5 Writes) | not yet measured; compare `num_turns` and tool_calls (Edit vs Write counts) of spec runs with the new `prompt_sha` against the baseline. Risk: a whole-file Write could alter the human-owned Goal; lint catches that |
+| E13 | 2026-11-10 | `fba10bb` | Test and code prompts: new `## Working efficiently` section (write whole files with one Write, write everything before the first `run_tests`, fix everything a failing run shows in one pass, no re-reads after writing) | fewer turns in the two most expensive stages (baseline: test 278 turns over 8 runs, about 35 per run, 89 Edits; code 224 over 8 runs, about 28 per run, 67 Edits) | not yet measured; compare `num_turns` and Edit/Write counts of `test` and `code` runs by `prompt_sha` |
 
 ## Planned (not done yet)
 | Change | Expected |
 |---|---|
-| Same for the test stage (89 Edits, 47 Writes over 8 runs): fewer small edits per run. Spec stage done in E12 | each turn re-reads the whole context, so fewer turns means fewer cached tokens |
 | Narrower file reading per stage | weaker than first thought, see the analysis below; only worth it for the test stage |
 
-## Later: visuals
-`smedverk eval dashboard` will get a chart of cost per spec over time with a marker for each change in the table above, and a before/after average per change. Until then the numbers come from the dashboard tables and `smedverk eval compare`.
+## Visuals
+`smedverk eval dashboard` draws cost per run for the spec, tests and code stages, with a dashed marker (E-id) where each change was committed, plus a before/after average per change. It reads `docs/efficiency-changes.json`, the machine form of the table above; a test fails if the two list different IDs. To add a change: add the row here, add the same ID to the JSON (`stages` uses pipeline names `spec`, `tests`, `code`; `at` is the commit time). Before/after averages are rough: changes overlap in time and early runs include comparison runs.
 
 ## Analysis: where the turns go (kost run logs, 73 logs, 2026-11-10)
 Question: would narrower file reading per stage cut cost? Method: count tool calls and cache-read tokens per stage from `.smedverk/runs/*.json` (spec-stage logs include comparison runs).
