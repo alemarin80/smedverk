@@ -23,6 +23,8 @@ class Config:
     state: str = ".smedverk"                 # holds locks/, runs/
     max_criteria: int = 10                   # specs above this get a non-blocking "consider defer" note (0 = off)
     auto_approve_up_to: int = 0              # specs with at most this many criteria, no open questions and no Amends skip the approval stop (0 = always ask)
+    autopilot_budget_usd: float = 0          # daily quota budget for `smedverk autopilot` (0 = off unless --budget is given)
+    autopilot_approve_up_to: int = 10        # autopilot approves specs with at most this many criteria, no open questions, no Amends
     docs_log: str = "docs/BUILD-LOG.md"      # timeline and cost tables, updated after each successful run
     # [tests]
     package: str = "dev.sindri"

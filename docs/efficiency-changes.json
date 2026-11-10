@@ -257,5 +257,18 @@
   "kind": "workflow",
   "expected": "no lost tests per amend",
   "measured": "not yet measured"
+ },
+ {
+  "id": "E20",
+  "date": "2026-11-10",
+  "commits": [
+   "c175930"
+  ],
+  "at": "2026-11-10T19:17:29+01:00",
+  "title": "Autopilot: build [auto] TODO items within a daily budget",
+  "stages": [],
+  "kind": "workflow",
+  "expected": "human stops per clean spec from about 3 to 0",
+  "measured": "not yet measured"
  }
 ]

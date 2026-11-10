@@ -138,7 +138,8 @@ def open_for_reading(path: Path) -> None:
 
 
 async def run_all(spec: Path, auto_approve: bool = False, review: bool | None = None,
-                  ask: Callable[[str], bool] = ask_in_terminal, models: dict | None = None) -> dict:
+                  ask: Callable[[str], bool] = ask_in_terminal, models: dict | None = None,
+                  approve_up_to: int | None = None) -> dict:
     """Returns {"outcome": "done" | "stopped", "stage": ..., "reason": ..., "cost_usd": ...}."""
     m = {"spec": AUTHOR_MODEL, "test": TEST_MODEL, "code": CODE_MODEL, "review": REVIEW_MODEL, **(models or {})}
     start_cost = sum(r.get("cost_usd") or 0 for r in load_runs())
@@ -161,8 +162,8 @@ async def run_all(spec: Path, auto_approve: bool = False, review: bool | None = 
             return finish("stopped", "spec", "the spec needs your attention: " + "; ".join(f["problem"][:120] for f in s["open_findings"][:3]) + hint)
         counts = tag_counts(spec.read_text())
         print(f"\nSpec ready ({sum(counts.values())} criteria {counts}):\n{spec_summary(spec.read_text())}")
-        if auto_approve or can_auto_approve(spec.read_text(), CFG.auto_approve_up_to):
-            print(f"auto-approved ({sum(counts.values())} criteria, cap {CFG.auto_approve_up_to})" if not auto_approve else "approved (--yes)")
+        if auto_approve or can_auto_approve(spec.read_text(), CFG.auto_approve_up_to if approve_up_to is None else approve_up_to):
+            print(f"auto-approved ({sum(counts.values())} criteria)" if not auto_approve else "approved (--yes)")
         else:
             open_for_reading(spec)
             oqs = open_questions(spec.read_text())

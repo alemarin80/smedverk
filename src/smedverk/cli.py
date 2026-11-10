@@ -13,6 +13,7 @@
   smedverk approve-tests specs/001-...md YOU run this: locks the tests; CI rejects any later change
   smedverk run specs/001-...md    the whole line: spec -> your OK -> tests (auto-lock) -> code -> commit on its own branch
                                   (--no-commit to skip; --pr also pushes and opens a PR); stops only where a human is needed
+  smedverk autopilot --budget 6   build the TODO items marked [auto] within a daily budget (no questions asked)
   smedverk amend specs/005-...md  apply the spec's `Amends: 002 AC-1` lines: removes those old tests, re-locks the old spec (asks first)
   smedverk listen                 optional: take requests from a Telegram chat (off unless configured; docs/TELEGRAM.md)
   smedverk install                install the last built APK on the connected phone (also the end of `run`)
@@ -98,6 +99,8 @@ def main() -> None:
     ru.add_argument("--pr", action="store_true", help="push the branch and open a PR (needs a remote and gh)")
     am = sub.add_parser("amend"); am.add_argument("spec")
     sub.add_parser("install")
+    apl = sub.add_parser("autopilot"); apl.add_argument("--budget", type=float, default=None, help="daily quota budget in dollars (default: autopilot_budget_usd in smedverk.toml)")
+    apl.add_argument("--dry-run", action="store_true", help="show what would run, spend nothing")
     df = sub.add_parser("defer"); df.add_argument("spec"); df.add_argument("acs", nargs="+", metavar="AC-N")
     ev = sub.add_parser("eval"); evs = ev.add_subparsers(dest="eval_cmd", required=True)
     evs.add_parser("freeze").add_argument("spec")
@@ -201,6 +204,13 @@ def main() -> None:
             except RuntimeError as e:
                 print(f"git step failed: {e}")
         sys.exit(0 if result["outcome"] == "done" else 1)
+
+    elif a.cmd == "autopilot":
+        from .autopilot import autopilot, format_summary
+        budget = a.budget if a.budget is not None else CFG.autopilot_budget_usd
+        if budget <= 0:
+            sys.exit("no budget: use --budget 6 or set autopilot_budget_usd in smedverk.toml")
+        print(format_summary(asyncio.run(autopilot(budget, a.dry_run)), budget))
 
     elif a.cmd == "amend":
         from . import amend
