@@ -46,6 +46,22 @@ def spec_summary(text: str, max_len: int = 110) -> str:
     return "\n".join(lines)
 
 
+def open_questions(text: str) -> list[str]:
+    """One-line digest of each open question in a spec (empty when there are none)."""
+    from .lint import sections
+    oq = sections(text).get("Open questions", "").strip()
+    if not oq or oq in ("_(none)_", "none", "(none)"):
+        return []
+    return [" ".join(q.split())[:200] for q in re.split(r"(?m)^- ", oq)[1:]]
+
+
+
+def decision_card(title: str, facts: list[str], reply: str) -> str:
+    """The one block a human reads at a stop: what it is, the facts that matter, and the one thing to reply."""
+    bar = "=" * 60
+    return "\n".join([bar, f"YOUR DECISION: {title}", *[f"  {f}" for f in facts], "", f"  YOUR JOB: {reply}", bar])
+
+
 STATUS = "status.json"
 
 
@@ -130,8 +146,14 @@ async def run_all(spec: Path, auto_approve: bool = False, review: bool | None = 
         print(f"\nSpec ready ({sum(counts.values())} criteria {counts}):\n{spec_summary(spec.read_text())}")
         if not auto_approve:
             open_for_reading(spec)
+            oqs = open_questions(spec.read_text())
+            facts = [f"Approve {spec.name}? {sum(counts.values())} criteria; next are the paid tests and code stages (about ${est:.2f} for the whole run)." if est
+                     else f"Approve {spec.name}? {sum(counts.values())} criteria; next are the paid tests and code stages."]
+            facts += [f"Open question: {q}" for q in oqs]
+            card = decision_card("approve the spec", facts, "reply `go` to approve" + (" and accept my recommendations" if oqs else "") + ", or say what to change.")
+            print("\n" + card)
             if not ask("Approve this spec and build it?"):
-                return finish("stopped", "spec-approval", f"waiting for your approval of {spec.name} (set 'Status: approved' or rerun with --yes)")
+                return finish("stopped", "spec-approval", f"waiting for your approval of {spec.name}: read it, then say `go` (or set 'Status: approved')")
         approve_spec(spec)
         print("spec approved")
 

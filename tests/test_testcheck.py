@@ -432,3 +432,9 @@ def test_amended_criterion_without_tests_counts_as_covered(tmp_path):
     assert check(spec, tests) == []
     spec.write_text(spec.read_text().replace(" _(amended by spec 006)_", ""))
     assert any("AC-2" in e for e in check(spec, tests))
+
+
+def test_decision_card_shows_requested_reply():
+    from smedverk.run import decision_card
+
+    assert "YOUR JOB: reply go" in decision_card("approve", ["fact"], "reply go")
