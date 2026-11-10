@@ -123,7 +123,8 @@ def mark_done(todo: Path, item: Item, branch: str | None) -> None:
 async def autopilot(budget: float, dry_run: bool = False, run=None, approve_up_to: int | None = None) -> dict:
     """Returns {"built": [...], "waiting": [...], "skipped": [...], "stopped": str | None, "spent": float}."""
     from . import docs, gitflow
-    from .run import is_approved, notify, run_all
+    from .lint import lint
+    from .run import approve_spec, can_auto_approve, is_approved, notify, run_all
     run = run or run_all
     cap = CFG.autopilot_approve_up_to if approve_up_to is None else approve_up_to
     todo = REPO / "TODO.md"
@@ -135,11 +136,15 @@ async def autopilot(budget: float, dry_run: bool = False, run=None, approve_up_t
         if not item.goal:
             item.goal = item.title if item.title.endswith(".") else item.title + "."
         if not item.scope:
-            item.scope = "Everything not named in the Goal, including the later items of the TODO list."
+            item.scope = "Everything not named in the Goal, including later backlog items."   # never the word T-O-D-O: the spec lint treats it as a leftover placeholder
         path = spec_path(item)
         if path.exists() and not is_approved(path.read_text()) and re.search(r"^- \*\*AC-", path.read_text(), re.M):
-            out["waiting"].append(f"{label}: the draft spec waits for your approval ({path.relative_to(REPO)})")
-            continue
+            # a finished draft from an earlier pass: approve it under the usual autopilot rules, else it waits for the human
+            text = path.read_text()
+            if lint(text) or not can_auto_approve(text, cap):
+                out["waiting"].append(f"{label}: the draft spec waits for your approval ({path.relative_to(REPO)})")
+                continue
+            approve_spec(path)
         est = estimate(load_runs(), ["spec", "review-spec", "test", "code", "review-code"]) or DEFAULT_ESTIMATE
         spent = spent_today(all_runs())
         out["spent"] = round(spent, 2)

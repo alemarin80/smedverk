@@ -84,3 +84,15 @@ def test_autopilot_collects_a_spec_that_needs_approval(tmp_path, monkeypatch):
         return {"outcome": "stopped", "stage": "spec-approval", "reason": "waiting for your approval", "cost_usd": 0.7}
     r = asyncio.run(ap.autopilot(6, run=stops))
     assert r["waiting"] and not r["built"] and "- [ ] 010" in (tmp_path / "TODO.md").read_text()
+
+
+def test_generated_text_never_contains_the_placeholder_word(tmp_path, monkeypatch):
+    import re
+    from smedverk.lint import PLACEHOLDER
+    _setup(tmp_path, monkeypatch)
+    monkeypatch.setattr(ap, "already_built", lambda n: False)
+    monkeypatch.setattr(ap, "dirty_files", lambda: [])
+    async def fake_run(path, **k):
+        assert not PLACEHOLDER.search(path.read_text()), "generated draft trips the placeholder lint"
+        return {"outcome": "done", "stage": "code", "reason": "", "cost_usd": 1.0}
+    asyncio.run(ap.autopilot(6, run=fake_run))
