@@ -77,6 +77,18 @@ def decision_card(title: str, facts: list[str], reply: str) -> str:
     return "\n".join(out)
 
 
+def log_outcome(spec: Path, outcome: str, stage: str, cost: float) -> None:
+    """One line per finished run in runs/outcomes.jsonl: the dashboard counts the 'stopped' ones as human stops per spec."""
+    import datetime as dt
+    try:
+        RUNS.mkdir(parents=True, exist_ok=True)
+        with (RUNS / "outcomes.jsonl").open("a") as f:
+            f.write(json.dumps({"when": dt.datetime.now().isoformat(timespec="seconds"), "spec": spec.name, "outcome": outcome,
+                                "stage": stage, "cost_usd": cost}) + "\n")
+    except OSError:
+        pass
+
+
 STATUS = "status.json"
 
 
@@ -148,6 +160,7 @@ async def run_all(spec: Path, auto_approve: bool = False, review: bool | None = 
 
     def finish(outcome: str, stage: str, reason: str = "") -> dict:
         cost = sum(r.get("cost_usd") or 0 for r in load_runs()) - start_cost
+        log_outcome(spec, outcome, stage, round(cost, 2))
         return {"outcome": outcome, "stage": stage, "reason": reason, "cost_usd": round(cost, 2), "test_fixes": fixes}
 
     est = estimate(load_runs(), STAGES)

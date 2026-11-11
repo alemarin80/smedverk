@@ -10,6 +10,8 @@ def product(tmp_path, monkeypatch):
     monkeypatch.setattr(runner, "REPO", tmp_path)
     monkeypatch.setattr(runner, "RUNS", tmp_path / "runs")
     (tmp_path / "runs").mkdir()
+    (tmp_path / "smedverk.toml").write_text('[product]\nspecs = "."\nstate = "."\n')
+    monkeypatch.setattr(evals, "product_dirs", lambda: [tmp_path])
     return tmp_path
 
 
@@ -91,3 +93,16 @@ def test_changes_file_matches_efficiency_doc():
     ids_json = {c["id"] for c in json.loads(evals.CHANGES.read_text())}
     ids_doc = set(re.findall(r"^\| (E\d\d) \|", (evals.CHANGES.parent / "EFFICIENCY.md").read_text(), re.M))
     assert ids_json == ids_doc, "docs/efficiency-changes.json and docs/EFFICIENCY.md list different changes"
+
+
+def test_spec_rows_group_by_spec_and_count_logged_stops(product):
+    for i, (stage, cost) in enumerate([("spec", 0.5), ("test", 1.0), ("code", 0.7)]):
+        (product / "runs" / f"20261110-10000{i}-{stage}-001-a.json").write_text(json.dumps(
+            {"stage": stage, "spec": "001-a.md", "cost_usd": cost, "num_turns": 10, "started_at": "2026-11-10T10:00:00+00:00"}))
+    (product / "001-a.md").write_text("# 1\n\nStatus: approved\n\n## Acceptance criteria\n- **AC-1** [unit] x\n- **AC-2** [ui] y\n\n## Decisions\n")
+    (product / "runs" / "outcomes.jsonl").write_text(
+        '{"spec": "001-a.md", "outcome": "stopped", "stage": "spec-approval"}\n{"spec": "001-a.md", "outcome": "done", "stage": "code"}\n')
+    [r] = evals.spec_rows()
+    assert r["spec"] == "001-a.md" and round(r["cost"], 2) == 2.2 and r["turns"] == 30 and r["criteria"] == 2 and r["stops"] == 1
+    page = evals.dashboard()
+    assert "All specs" in page and "001-a" in page

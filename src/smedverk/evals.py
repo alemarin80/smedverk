@@ -79,8 +79,10 @@ def tickets() -> list[str]:
 
 def rows() -> list[dict]:
     """One row per finished pipeline run (spec, tests or code stage group)."""
+    from . import config
     out = []
-    for f in sorted(runner.RUNS.glob("*.json")) if runner.RUNS.exists() else []:
+    files = [f for p in product_dirs() for f in sorted((p / config.load(p).state / "runs").glob("*.json"))]
+    for f in files:
         d = json.loads(f.read_text())
         if "pipeline" not in d:
             continue
@@ -156,7 +158,93 @@ def stage_chart(stage: str, rs: list[dict], changes: list[dict]) -> str:
             f'<polyline class="ln" points="{line}"/>{dots}</svg></figure>')
 
 
+def product_dirs() -> list[Path]:
+    return [p for p in sorted(runner.SMEDVERK.parent.iterdir()) if (p / "smedverk.toml").exists()]
+
+
+def spec_rows() -> list[dict]:
+    """One row per spec over every product next to the factory: total cost by stage, turns, criteria, human stops."""
+    from . import config
+    from .lint import criteria
+    out = []
+    for p in product_dirs():
+        cfg = config.load(p)
+        runs_dir = p / cfg.state / "runs"
+        if not runs_dir.exists():
+            continue
+        by: dict = {}
+        for f in sorted(runs_dir.glob("*.json")):
+            try:
+                d = json.loads(f.read_text())
+            except ValueError:
+                continue
+            if "pipeline" in d or "stage" not in d or not d.get("spec"):
+                continue
+            s = by.setdefault(d["spec"], {"cost": 0.0, "stages": defaultdict(float), "turns": 0, "first": d.get("started_at") or ""})
+            s["cost"] += d.get("cost_usd") or 0
+            s["stages"][d["stage"]] += d.get("cost_usd") or 0
+            s["turns"] += d.get("num_turns") or 0
+            s["first"] = min(s["first"], d.get("started_at") or s["first"])
+        stops: dict = defaultdict(int)
+        logged: set = set()
+        of = runs_dir / "outcomes.jsonl"
+        if of.exists():
+            for line in of.read_text().splitlines():
+                try:
+                    o = json.loads(line)
+                except ValueError:
+                    continue
+                logged.add(o["spec"])
+                stops[o["spec"]] += o["outcome"] == "stopped"
+        for spec, s in by.items():
+            sp = p / cfg.specs / spec
+            n = len(criteria(sp.read_text())) if sp.exists() else 0
+            out.append({"product": p.name, "spec": spec, "criteria": n, "cost": s["cost"], "stages": dict(s["stages"]),
+                        "turns": s["turns"], "first": s["first"], "stops": stops[spec] if spec in logged else None})
+    return sorted(out, key=lambda r: r["first"])
+
+
+def spec_cost_chart(specs: list[dict], changes: list[dict]) -> str:
+    """Total cost per spec in time order, a dashed marker where each efficiency change was committed."""
+    if not specs:
+        return ""
+    W, H, L, B, T, R = 720, 220, 44, 30, 26, 12
+    top = max(r["cost"] for r in specs) * 1.1
+    n = len(specs)
+    x = lambda i: L + (W - L - R) * (i / max(n - 1, 1) if n > 1 else 0.5)
+    y = lambda v: T + (H - T - B) * (1 - v / top)
+    grid = "".join(f'<line class="grid" x1="{L}" x2="{W - R}" y1="{y(v):.1f}" y2="{y(v):.1f}"/><text class="axis" x="{L - 6}" y="{y(v) + 4:.1f}" text-anchor="end">${v:.0f}</text>'
+                   for v in range(0, int(top) + 1, max(1, int(top // 4))))
+    firsts = [r["first"][:16].replace("T", " ") for r in specs]
+    marks = ""
+    for j, c in enumerate(c for c in changes if c.get("at")):
+        k = sum(1 for f in firsts if f < _local(c["at"]))
+        if 0 < k < n:
+            mx = x(k - 0.5)
+            marks += (f'<line class="chg" x1="{mx:.1f}" x2="{mx:.1f}" y1="{T}" y2="{H - B}"><title>{html.escape(c["id"] + ": " + c["title"])}</title></line>'
+                      f'<text class="axis" x="{mx + 2:.1f}" y="{T - 6 - 9 * (j % 2)}">{c["id"]}</text>')
+    line = " ".join(f"{x(i):.1f},{y(r['cost']):.1f}" for i, r in enumerate(specs))
+    dots = "".join(f'<circle class="pt" cx="{x(i):.1f}" cy="{y(r["cost"]):.1f}" r="4"><title>{html.escape(r["product"] + " " + r["spec"])} · ${r["cost"]:.2f} · {r["criteria"]} criteria</title></circle>'
+                   for i, r in enumerate(specs))
+    return (f'<figure><figcaption>Total cost per spec, oldest left (all products); dashed line = efficiency change committed</figcaption>'
+            f'<svg viewBox="0 0 {W} {H}" role="img" aria-label="Total cost per spec">{grid}{marks}<polyline class="ln" points="{line}"/>{dots}</svg></figure>')
+
+
 def dashboard() -> str:
+    from statistics import mean
+    specs = spec_rows()
+    changes = load_changes()
+    e = html.escape
+    srows_ = "".join(
+        f"<tr><td>{e(r['product'])}</td><td>{e(r['spec'].removesuffix('.md'))}</td><td>{r['criteria'] or '-'}</td><td>${r['cost']:.2f}</td>"
+        f"<td>{e(' '.join(f'{k} ${v:.2f}' for k, v in sorted(r['stages'].items())))}</td><td>{r['turns']}</td>"
+        f"<td>{'-' if r['stops'] is None else r['stops']}</td></tr>" for r in reversed(specs))
+    recent = [r for r in specs if r["first"][:10] >= "2026-11-09"]
+    old = [r for r in specs if r["first"][:10] < "2026-11-09"]
+    lead = (f"<p>{len(specs)} specs in {len({r['product'] for r in specs})} products, ${sum(r['cost'] for r in specs):.2f} in total. "
+            + (f"Specs since the efficiency changes (from 9 Nov): {len(recent)}, average ${mean(r['cost'] for r in recent):.2f}. " if recent else "")
+            + (f"Before: {len(old)}, average ${mean(r['cost'] for r in old):.2f}. " if old else "")
+            + "'Human stops' are counted from when the factory started logging them; '-' means not logged.</p>")
     rs = rows()
     changes = load_changes()
     e = html.escape
@@ -179,6 +267,10 @@ figure{{margin:1rem 0}}figcaption{{color:var(--ink2);font-size:13px}}svg{{width:
 .ln{{fill:none;stroke:var(--s1);stroke-width:2}}.pt{{fill:var(--s1)}}.pt.fail{{fill:var(--bad)}}</style>
 <h1>Smedverk metrics</h1>
 <p>{len(rs)} pipeline runs · {len(tickets())} frozen tickets (❄). $ are API-equivalent estimates.</p>
+<h2>All specs</h2>
+{lead}
+{spec_cost_chart(specs, changes)}
+<table><tr><th>Product<th>Spec<th>Criteria<th>Total<th>By stage<th>Turns<th>Human stops</tr>{srows_}</table>
 <h2>Cost per run, with efficiency changes</h2>
 {charts}
 <h2>Before and after each change</h2>
@@ -191,7 +283,8 @@ figure{{margin:1rem 0}}figcaption{{color:var(--ink2);font-size:13px}}svg{{width:
 
 
 def write_dashboard() -> Path:
-    out = runner.REPO / runner.CFG.state / "dashboard.html"
+    out = Path.home() / ".config" / "smedverk" / "dashboard.html"
+    out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text(dashboard())
     return out
 
