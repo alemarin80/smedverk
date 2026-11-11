@@ -13,6 +13,7 @@
   smedverk approve-tests specs/001-...md YOU run this: locks the tests; CI rejects any later change
   smedverk run specs/001-...md    the whole line: spec -> your OK -> tests (auto-lock) -> code -> commit on its own branch
                                   (--no-commit to skip; --pr also pushes and opens a PR); stops only where a human is needed
+  smedverk install-watch          wait for the phone and install every product's newest APK by itself
   smedverk autopilot --budget 6   build the TODO items marked [auto] within a daily budget (no questions asked)
   smedverk amend specs/005-...md  apply the spec's `Amends: 002 AC-1` lines: removes those old tests, re-locks the old spec (asks first)
   smedverk listen                 optional: take requests from a Telegram chat (off unless configured; docs/TELEGRAM.md)
@@ -99,6 +100,7 @@ def main() -> None:
     ru.add_argument("--pr", action="store_true", help="push the branch and open a PR (needs a remote and gh)")
     am = sub.add_parser("amend"); am.add_argument("spec")
     sub.add_parser("install")
+    iw = sub.add_parser("install-watch"); iw.add_argument("--once", action="store_true", help="check once and exit"); iw.add_argument("--interval", type=int, default=30)
     apl = sub.add_parser("autopilot"); apl.add_argument("--budget", type=float, default=None, help="daily quota budget in dollars (default: autopilot_budget_usd in smedverk.toml)")
     apl.add_argument("--dry-run", action="store_true", help="show what would run, spend nothing")
     df = sub.add_parser("defer"); df.add_argument("spec"); df.add_argument("acs", nargs="+", metavar="AC-N")
@@ -231,6 +233,11 @@ def main() -> None:
         if channel is None:
             sys.exit(f"Telegram is off. To turn it on, see docs/TELEGRAM.md (needs {CONFIG}).")
         listen(channel)
+
+    elif a.cmd == "install-watch":
+        from .installwatch import watch
+        print("watching for the phone; installs every product's newest APK when it differs from the last install (Ctrl+C to stop)")
+        watch(a.interval, a.once)
 
     elif a.cmd == "install":
         from . import device

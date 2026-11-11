@@ -270,5 +270,18 @@
   "kind": "workflow",
   "expected": "human stops per clean spec from about 3 to 0",
   "measured": "not yet measured"
+ },
+ {
+  "id": "E21",
+  "date": "2026-11-11",
+  "commits": [
+   "aa12eff"
+  ],
+  "at": "2026-11-11T12:28:53+01:00",
+  "title": "install-watch: install newest APKs automatically when the phone appears",
+  "stages": [],
+  "kind": "workflow",
+  "expected": "no ask-and-reply round trip per phone install",
+  "measured": "not yet measured"
  }
 ]

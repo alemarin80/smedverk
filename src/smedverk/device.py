@@ -41,6 +41,8 @@ def install(addr: str | None = None) -> str:
         res = _adb("install", "-r", wpath)
         if "Success" not in res.stdout:
             return "install failed: " + (res.stdout + res.stderr).strip().splitlines()[-1]
+        from . import installwatch
+        installwatch.record(runner.CFG.app_id, installwatch.sha_of(apk))
         _adb("shell", "am", "start", "-n", f"{runner.CFG.app_id}/{runner.CFG.activity}")
         return "installed and started on your phone"
     except (subprocess.TimeoutExpired, OSError) as e:
