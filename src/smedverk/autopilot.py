@@ -62,7 +62,7 @@ def dirty_files() -> list[str]:
     import subprocess
     from .gitflow import _paths
     r = subprocess.run(["git", "status", "--short", "--", *_paths()], cwd=REPO, capture_output=True, text=True)
-    return [l for l in r.stdout.splitlines() if l.strip() and not l.startswith("??")]
+    return [l for l in r.stdout.splitlines() if l.strip() and not l.startswith("??") and ".smedverk/" not in l]   # run logs change during a run; not another session's work
 
 
 def slug(title: str) -> str:
