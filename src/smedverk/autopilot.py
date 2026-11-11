@@ -128,7 +128,7 @@ async def autopilot(budget: float, dry_run: bool = False, run=None, approve_up_t
     run = run or run_all
     cap = CFG.autopilot_approve_up_to if approve_up_to is None else approve_up_to
     todo = REPO / "TODO.md"
-    out: dict = {"built": [], "waiting": [], "skipped": [], "stopped": None, "spent": 0.0}
+    out: dict = {"built": [], "waiting": [], "skipped": [], "stopped": None, "spent": 0.0, "phone": []}
     for item in parse_todo(todo.read_text() if todo.exists() else ""):
         label = f"{item.num} {item.title}"
         if already_built(item.num):
@@ -175,6 +175,9 @@ async def autopilot(budget: float, dry_run: bool = False, run=None, approve_up_t
         else:
             out["waiting"].append(f"{label}: stopped at {result['stage']}: {result['reason'][:200]}")
     out["spent"] = round(spent_today(all_runs()), 2)
+    if not dry_run and out["built"]:
+        from .installwatch import run_once
+        out["phone"] = run_once() or ["no phone attached: run `smedverk install-watch --once` when it is"]   # install only when something new was built
     if not dry_run:
         notify(f"autopilot: {len(out['built'])} built, {len(out['waiting'])} waiting for you")
     return out
@@ -185,6 +188,8 @@ def format_summary(r: dict, budget: float) -> str:
     for key, title in (("built", "Built"), ("waiting", "Waiting for you"), ("skipped", "Skipped")):
         if r[key]:
             lines += [f"{title}:"] + [f"  - {x}" for x in r[key]]
+    if r.get("phone"):
+        lines += ["Phone:"] + [f"  - {x}" for x in r["phone"]]
     if r["stopped"]:
         lines.append(f"Stopped: {r['stopped']}")
     if not any(r[k] for k in ("built", "waiting", "skipped")) and not r["stopped"]:
