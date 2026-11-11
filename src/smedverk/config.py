@@ -42,6 +42,7 @@ class Config:
     gate: tuple = (("./gradlew", "lintDebug", "assembleDebug", "--console=plain", "-q"),)
     prepare: tuple = ()                      # commands run before the code stage (e.g. generate data the coder cannot fetch)
     auto_test_fix: int = 1                   # fix rounds per run when the coder is blocked by a locked test (0 = stop and ask)
+    post_run: tuple = (("./gradlew", "--stop"),)   # run after each run/spec: frees the build daemons (they grew to 7 GB and starved the agents)
     commit_paths: tuple = ("app", "specs", "checklists")
     # [effort]: reasoning effort per stage name; "default" covers stages not listed. A retry after failed checks
     # runs at "escalate" (never lower than the stage's own effort).

@@ -283,5 +283,18 @@
   "kind": "workflow",
   "expected": "no ask-and-reply round trip per phone install",
   "measured": "not yet measured"
+ },
+ {
+  "id": "E22",
+  "date": "2026-11-11",
+  "commits": [
+   "c3560f5"
+  ],
+  "at": "2026-11-11T18:07:55+01:00",
+  "title": "Stop Gradle daemons after each run to avoid memory starvation",
+  "stages": [],
+  "kind": "workflow",
+  "expected": "no more memory-killed or stalled runs",
+  "measured": "not yet measured"
  }
 ]

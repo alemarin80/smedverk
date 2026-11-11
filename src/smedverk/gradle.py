@@ -4,6 +4,7 @@ from __future__ import annotations
 import asyncio
 import os
 import re
+import subprocess
 import xml.etree.ElementTree as ET
 from dataclasses import dataclass
 from pathlib import Path
@@ -130,3 +131,12 @@ def tools_server():
 
 
 RUN_TESTS_TOOL = "mcp__smedverk__run_tests"
+
+
+def stop_daemons() -> None:
+    """Runs the product's post_run commands (default `./gradlew --stop`). Never raises."""
+    for step in CFG.post_run:
+        try:
+            subprocess.run(list(step), cwd=REPO, env=env(), capture_output=True, timeout=90)
+        except (subprocess.TimeoutExpired, OSError):
+            pass

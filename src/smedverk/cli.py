@@ -188,6 +188,8 @@ def main() -> None:
         path = _path(a.spec)
         result = asyncio.run(run_all(path, auto_approve=a.yes, review=a.review, models={**({"test": a.model, "code": a.model} if a.model else {}), **({"spec": a.spec_model} if a.spec_model else {})} or None))
         print_result(path, result)
+        from .gradle import stop_daemons
+        stop_daemons()
         if result["outcome"] == "done":
             from . import docs
             print("FACTORY.md updated" if docs.update(path, result) else "FACTORY.md not found")
@@ -213,6 +215,9 @@ def main() -> None:
         if budget <= 0:
             sys.exit("no budget: use --budget 6 or set autopilot_budget_usd in smedverk.toml")
         print(format_summary(asyncio.run(autopilot(budget, a.dry_run)), budget))
+        if not a.dry_run:
+            from .gradle import stop_daemons
+            stop_daemons()
 
     elif a.cmd == "amend":
         from . import amend

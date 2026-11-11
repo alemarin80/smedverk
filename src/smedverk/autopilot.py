@@ -161,6 +161,9 @@ async def autopilot(budget: float, dry_run: bool = False, run=None, approve_up_t
         if not path.exists():
             write_draft(item)
         result = await run(path, auto_approve=False, ask=lambda q: False, approve_up_to=cap)
+        if run is run_all:
+            from .gradle import stop_daemons
+            stop_daemons()   # between specs too: idle build daemons hold gigabytes
         if result["outcome"] == "done":
             docs.update(path, result)
             try:
