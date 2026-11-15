@@ -19,7 +19,7 @@ from claude_agent_sdk import (
     query,
 )
 
-from . import config
+from . import config, gemini_agent
 
 SMEDVERK = Path(__file__).resolve().parents[2]      # the factory
 REPO = config.find_product(SMEDVERK)                # the product being built
@@ -87,9 +87,7 @@ def _git_sha() -> str:
     return r.stdout.strip() or "uncommitted"
 
 
-async def run_stage(stage: Stage, task: str, model: str = DEFAULT_MODEL, cwd: Path = REPO, log_name: str = "", quiet: bool = False, retry: bool = False) -> dict:
-    effort = stage.effort or CFG.effort_for(stage.name, retry)
-    prompt_text = stage.system_prompt
+async def _run_claude(stage: Stage, task: str, model: str, effort: str, prompt_text: str, cwd: Path, quiet: bool, note_tool):
     options = ClaudeAgentOptions(
         system_prompt=prompt_text,
         tools=[t for t in stage.tools if not t.startswith("mcp__")],
@@ -105,22 +103,54 @@ async def run_stage(stage: Stage, task: str, model: str = DEFAULT_MODEL, cwd: Pa
         hooks={"PreToolUse": [HookMatcher(matcher="Write|Edit", hooks=[_write_guard(stage)])]},
         output_format={"type": "json_schema", "schema": stage.output_schema} if stage.output_schema else None,
     )
-
-    started = dt.datetime.now(dt.timezone.utc)
-    result: ResultMessage | None = None
-    tool_calls: list[str] = []
+    result = None
     async for msg in query(prompt=task, options=options):
         if isinstance(msg, AssistantMessage):
             for block in msg.content:
                 if isinstance(block, ToolUseBlock):
-                    arg = block.input.get("file_path") or block.input.get("pattern") or block.input.get("filter") or ""
-                    arg = str(arg).replace(str(REPO) + "/", "")
-                    tool_calls.append(f"{block.name} {arg}".strip())
-                    print(f"  [{stage.name}] {block.name.replace('mcp__smedverk__', '')} {arg}")
+                    note_tool(block.name, block.input)
                 elif isinstance(block, TextBlock) and block.text.strip() and not quiet:
                     print(block.text.strip())
         elif isinstance(msg, ResultMessage):
             result = msg
+    return result
+
+
+async def _run_gemini(stage: Stage, task: str, model: str, effort: str, prompt_text: str, cwd: Path, quiet: bool, note_tool):
+    """Same stage on the Gemini API: our own loop, same write rules, same limits, same result fields."""
+    from .gradle import RUN_TESTS_TOOL, run_tests, summarize
+
+    async def run_tests_fn(args: dict) -> str:
+        return summarize(await run_tests(args["filter"]))  # ValueError (bad filter) becomes an error result
+
+    extra = {"run_tests": gemini_agent.ExtraTool(
+        decl={"name": "run_tests", "description": "Compile the product and run its unit tests matching a package filter, e.g. '<package>.spec001.*'. Returns compile errors, or each test's status with its failure message.",
+              "parameters": {"type": "object", "properties": {"filter": {"type": "string"}}, "required": ["filter"]}},
+        fn=run_tests_fn)}
+    names = ["run_tests" if t == RUN_TESTS_TOOL else t for t in stage.tools]
+    return await gemini_agent.run_agent(
+        task=task, system=prompt_text, model=model, effort=effort, tools=names, root=cwd, repo=REPO,
+        may_write=lambda rel: may_write(rel, stage.writable, stage.protected), extra_tools=extra,
+        max_turns=stage.max_turns, max_budget_usd=stage.max_budget_usd, schema=stage.output_schema,
+        on_tool=note_tool, on_text=None if quiet else print)
+
+
+async def run_stage(stage: Stage, task: str, model: str = DEFAULT_MODEL, cwd: Path = REPO, log_name: str = "", quiet: bool = False, retry: bool = False) -> dict:
+    effort = stage.effort or CFG.effort_for(stage.name, retry)
+    prompt_text = stage.system_prompt
+    started = dt.datetime.now(dt.timezone.utc)
+    tool_calls: list[str] = []
+
+    def note_tool(name: str, args: dict) -> None:
+        arg = args.get("file_path") or args.get("pattern") or args.get("filter") or ""
+        arg = str(arg).replace(str(REPO) + "/", "")
+        tool_calls.append(f"{name} {arg}".strip())
+        print(f"  [{stage.name}] {name.replace('mcp__smedverk__', '')} {arg}")
+
+    if gemini_agent.is_gemini(model):
+        result = await _run_gemini(stage, task, model, effort, prompt_text, cwd, quiet, note_tool)
+    else:
+        result = await _run_claude(stage, task, model, effort, prompt_text, cwd, quiet, note_tool)
 
     record = {
         "stage": stage.name,
@@ -149,7 +179,8 @@ async def run_stage(stage: Stage, task: str, model: str = DEFAULT_MODEL, cwd: Pa
         }
     if result:
         from .cost import tokens_line
-        print(f"  [{stage.name}] done · ${result.total_cost_usd or 0:.2f} (API-equivalent) · {tokens_line(result.usage)}")
+        note = "" if gemini_agent.is_gemini(model) else " (API-equivalent)"  # Claude runs use the login, Gemini bills for real
+        print(f"  [{stage.name}] done · ${result.total_cost_usd or 0:.2f}{note} · {tokens_line(result.usage)}")
     RUNS.mkdir(parents=True, exist_ok=True)
     out = RUNS / f"{started:%Y%m%d-%H%M%S}-{stage.name}{('-' + log_name) if log_name else ''}.json"
     out.write_text(dump_json(record))

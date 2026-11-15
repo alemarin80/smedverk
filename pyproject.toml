@@ -3,7 +3,7 @@ name = "smedverk"
 version = "0.1.0"
 description = "AI software factory that builds Sindri: spec -> tests -> plan -> code -> review."
 requires-python = ">=3.12"
-dependencies = ["claude-agent-sdk"]
+dependencies = ["claude-agent-sdk", "google-genai"]
 
 [project.scripts]
 smedverk = "smedverk.cli:main"

@@ -30,7 +30,7 @@ def per_spec(runs: list[dict], by_model: bool = False) -> dict[str, dict[str, fl
     for r in runs:
         label = r["stage"]
         if by_model and r.get("model"):
-            label += f" ({r['model'].split('-')[1]})"
+            label += f" ({r['model'] if r['model'].startswith('gemini') else r['model'].split('-')[1]})"
         out[r.get("spec", "-")][label] += r.get("cost_usd") or 0
     return out
 
