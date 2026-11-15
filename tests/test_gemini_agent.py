@@ -173,7 +173,10 @@ def test_api_errors_are_retried_then_reported(tmp_path):
 
 def test_effort_maps_to_a_level_the_model_accepts():
     assert ga.thinking_level("high", "gemini-4-hydrogen") == "high"
-    assert ga.thinking_level("max", "gemini-3.8-flash") == "high"
+    assert ga.thinking_level("max", "gemini-3.8-flash") == "high"  # no xhigh there -> high
+    assert ga.thinking_level("xhigh", "gemini-4-hydrogen") == "xhigh"
+    assert ga.thinking_level("max", "gemini-4-hydrogen") == "xhigh"
+    assert ga.thinking_level("xhigh", "gemini-4-carbon") == "high"
     assert ga.thinking_level("medium", "gemini-3.8-flash") == "medium"
     assert ga.thinking_level("low", "gemini-3.6-flash") == "low"
     assert ga.thinking_level("minimal", "gemini-3.8-flash") == "low"  # minimal unsupported -> nearest allowed

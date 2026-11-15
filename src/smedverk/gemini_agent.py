@@ -34,7 +34,7 @@ class ModelInfo:
 # because the dollar cap cannot work without a price. Announced increases: gemini-4-carbon and gemini-4-argon double
 # on 2026-12-01; gemini-3.8-flash and gemini-3.6-flash double on 2027-01-01 (update this table then).
 MODELS: dict[str, ModelInfo] = {
-    "gemini-4-hydrogen": ModelInfo(1.50, 7.50, 0.075, ("low", "medium", "high")),
+    "gemini-4-hydrogen": ModelInfo(1.50, 7.50, 0.075, ("low", "medium", "high", "xhigh")),
     "gemini-4-carbon": ModelInfo(2.00, 10.00, 0.10, ("low", "medium", "high")),
     "gemini-4-argon": ModelInfo(2.00, 10.00, 0.10, ("low", "medium", "high")),
     "gemini-3.8-flash": ModelInfo(0.75, 3.75, 0.075, ("low", "medium", "high")),
@@ -46,7 +46,7 @@ MODELS: dict[str, ModelInfo] = {
     "gemini-3.1-pro-preview": ModelInfo(4.00, 18.00, 0.40, ("low", "medium", "high")),
 }
 
-_EFFORT_ORDER = ["minimal", "low", "medium", "high"]
+_EFFORT_ORDER = ["minimal", "low", "medium", "high", "xhigh"]
 
 
 def is_gemini(model: str) -> bool:
@@ -61,8 +61,8 @@ def model_info(model: str) -> ModelInfo:
 
 
 def thinking_level(effort: str, model: str) -> str:
-    """Map the factory's effort (low..max) to the highest-not-above level the model accepts."""
-    want = "high" if effort in ("xhigh", "max") else effort
+    """Map the factory's effort (low..max) to the highest-not-above level the model accepts ("max" means xhigh)."""
+    want = "xhigh" if effort == "max" else effort
     if want not in _EFFORT_ORDER:
         want = "medium"
     allowed = model_info(model).levels
