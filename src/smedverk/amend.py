@@ -146,6 +146,73 @@ def describe(amendments: list[Amendment]) -> str:
     return "\n".join(lines)
 
 
+STRING = re.compile(r'"((?:[^"\\\n]|\\.)+)"')
+
+
+def literals_of(src: str, min_len: int = 5) -> set[str]:
+    """String literals of a test body that look like UI text (a label, a message): at least [min_len] characters, a letter in them, no template."""
+    return {m.group(1) for m in STRING.finditer(src)
+            if len(m.group(1)) >= min_len and re.search(r"[A-Za-z]", m.group(1)) and "$" not in m.group(1)}
+
+
+def removed_literals(amendments: list[Amendment]) -> dict[str, list[str]]:
+    """{literal: names of the tests that will be removed and use it}."""
+    out: dict[str, list[str]] = {}
+    for a in amendments:
+        for f, name in a.tests:
+            src = f.read_text()
+            for m in test_functions(src, a.ac):
+                if m.group(2) == name:
+                    lo, hi = _function_span(src, m)
+                    for lit in literals_of(src[lo:hi]):
+                        out.setdefault(lit, []).append(name)
+    return out
+
+
+def survivor_mentions(removed: dict[str, list[str]], survivors: dict[str, str], max_files: int = 4) -> list[str]:
+    """Where the literals of removed tests still occur in the tests that stay, one line per literal.
+
+    A literal in more than [max_files] files is plain vocabulary ("Copy", a file name), not the thing the amendment removes, and is left out.
+    The line tells the human which locked tests (or helper files) may break once the code stage has changed the UI: the cheap check that
+    sindri 023 needed by hand (the kebab label `More options` was still used by a Properties helper in a locked test).
+    """
+    lines = []
+    for lit, tests in sorted(removed.items(), key=lambda kv: (-len(kv[1]), kv[0])):
+        hits: dict[str, list[int]] = {}
+        for path, text in survivors.items():
+            for n, line in enumerate(text.splitlines(), 1):
+                if f'"{lit}"' in line:
+                    hits.setdefault(path, []).append(n)
+        if hits and len(hits) <= max_files:
+            where = ", ".join(f"{path}:{','.join(map(str, nums[:3]))}" for path, nums in sorted(hits.items()))
+            lines.append(f'  - "{lit}" (used by removed {sorted(set(tests))[0]}{" and others" if len(set(tests)) > 1 else ""}) is still in {where}')
+    return lines
+
+
+def survivor_warnings(amendments: list[Amendment]) -> list[str]:
+    """Reads the product's tests, drops the functions the amendments remove, and returns survivor_mentions of what is left."""
+    removed = removed_literals(amendments)
+    if not removed:
+        return []
+    root = REPO / CFG.tests_root
+    survivors: dict[str, str] = {}
+    for f in sorted(root.rglob(CFG.tests_glob)) if root.exists() else []:
+        src = f.read_text()
+        for a in amendments:
+            if any(t == f for t, _ in a.tests):
+                src, _ = remove_test_functions(src, a.ac, a.only)
+        survivors[str(f.relative_to(REPO))] = src
+    return survivor_mentions(removed, survivors)
+
+
+def describe_survivors(amendments: list[Amendment]) -> str:
+    lines = survivor_warnings(amendments)
+    if not lines:
+        return ""
+    return ("Check before you approve: these labels were used by tests that are removed, and locked tests that stay still use them. "
+            "If the code stage changes that part of the UI they may fail (make them forward-compatible first, as sindri E24):\n" + "\n".join(lines))
+
+
 def apply(spec: Path) -> list[str]:
     """Removes the superseded tests, annotates the old criterion and rewrites the old lock. Idempotent."""
     from .gradle import test_dir

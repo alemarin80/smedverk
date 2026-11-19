@@ -15,7 +15,7 @@
                                   (--no-commit to skip; --pr also pushes and opens a PR); stops only where a human is needed
   smedverk install-watch          wait for the phone and install every product's newest APK by itself
   smedverk autopilot --budget 6   build the TODO items marked [auto] within a daily budget (no questions asked)
-  smedverk amend specs/005-...md  apply the spec's `Amends: 002 AC-1` lines: removes those old tests, re-locks the old spec (asks first)
+  smedverk amend specs/005-...md  apply the spec's `Amends: 002 AC-1` lines: removes those old tests, re-locks the old spec (asks first); --plan only shows the plan
   smedverk listen                 optional: take requests from a Telegram chat (off unless configured; docs/TELEGRAM.md)
   smedverk install                install the last built APK on the connected phone (also the end of `run`)
   smedverk status                 what a running (or the last) `run` is doing; a stopped run resumes where it left off
@@ -98,7 +98,7 @@ def main() -> None:
     ru.add_argument("--no-install", action="store_true", help="don't install the app on the phone at the end")
     ru.add_argument("--push", action="store_true", help="also push the feature branch to origin (never automatic)")
     ru.add_argument("--pr", action="store_true", help="push the branch and open a PR (needs a remote and gh)")
-    am = sub.add_parser("amend"); am.add_argument("spec")
+    am = sub.add_parser("amend"); am.add_argument("spec"); am.add_argument("--plan", action="store_true", help="only show what would be removed and which surviving tests mention the removed labels; change nothing")
     sub.add_parser("install")
     iw = sub.add_parser("install-watch"); iw.add_argument("--once", action="store_true", help="check once and exit"); iw.add_argument("--interval", type=int, default=30)
     apl = sub.add_parser("autopilot"); apl.add_argument("--budget", type=float, default=None, help="daily quota budget in dollars (default: autopilot_budget_usd in smedverk.toml)")
@@ -226,6 +226,10 @@ def main() -> None:
         if problems:
             sys.exit("; ".join(problems))
         print(amend.describe(pending) or "nothing to amend")
+        if warn := amend.describe_survivors(pending):
+            print("\n" + warn)
+        if a.plan:
+            sys.exit(0)
         if any(x.tests for x in pending):
             if input("Approve changing those locked tests? [y/N] ").strip().lower() != "y":
                 sys.exit("cancelled")
