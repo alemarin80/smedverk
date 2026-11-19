@@ -114,7 +114,7 @@ def main() -> None:
     ini = sub.add_parser("init"); ini.add_argument("path", nargs="?", default="."); ini.add_argument("--description", default="")
     sub.add_parser("listen")
     sub.add_parser("status")
-    co = sub.add_parser("cost"); co.add_argument("spec", nargs="?")
+    co = sub.add_parser("cost"); co.add_argument("spec", nargs="?"); co.add_argument("--outliers", action="store_true", help="list stage runs with far more turns than the median of their stage")
     k = sub.add_parser("code"); k.add_argument("spec")
     k.add_argument("--model", default=CODE_MODEL); k.add_argument("--review-model", default=REVIEW_MODEL)
     k.add_argument("--review", action=argparse.BooleanOptionalAction, default=None, help="force the reviewer on/off (default: off; the free checks are the gate)")
@@ -257,8 +257,8 @@ def main() -> None:
         print(read_status())
 
     elif a.cmd == "cost":
-        from .cost import report
-        print(report(a.spec))
+        from .cost import outliers_report, report
+        print(outliers_report() if a.outliers else report(a.spec))
 
     elif a.cmd == "lint":
         bad = 0
