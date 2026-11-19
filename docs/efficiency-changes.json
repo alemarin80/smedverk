@@ -354,7 +354,7 @@
    "test"
   ],
   "expected": "fewer exploratory reads in the test stage",
-  "measured": "not yet measured"
+  "measured": "first data point (sindri 024, small spec, hand-written; one run, so not conclusive): test stage at low effort took 21 turns and $0.29, against a stage median of 22-28 turns (61 for 015); no retry. Still to check with 013 and 023"
  },
  {
   "id": "E27",
@@ -427,6 +427,6 @@
    "code"
   ],
   "expected": "fewer turns and a lower code stage cost than low effort",
-  "measured": "not yet measured"
+  "measured": "first data point (sindri 024, one run, not conclusive): code stage at medium effort took 24 turns and $0.29 with no retry or revise round, against the medium median of 18 turns and $0.24 (sizes differ). Still to check with 013 and 023"
  }
 ]

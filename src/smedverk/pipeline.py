@@ -295,7 +295,7 @@ def code_stage(spec: Path) -> Stage:
         writable=list(CFG.code_writable),
         protected=locked_patterns(),
         mcp_servers={"smedverk": tools_server()},
-        max_turns=200, max_budget_usd=10.0, extra={"spec": spec.name},
+        max_turns=200, max_budget_usd=10.0, max_same_test_runs=CFG.max_same_test_runs, extra={"spec": spec.name},
     )
 
 

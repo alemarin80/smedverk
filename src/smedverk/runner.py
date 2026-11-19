@@ -38,6 +38,7 @@ class Stage:
     effort: str = ""  # empty: from [effort] in smedverk.toml, by stage name
     max_turns: int = 40
     max_budget_usd: float = 2.0
+    max_same_test_runs: int = 0  # refuse the same run_tests filter after this many runs in one stage (0 = no limit)
     output_schema: dict | None = None  # JSON schema -> structured_output on the result
     mcp_servers: dict = field(default_factory=dict)  # in-process tools, e.g. {"smedverk": run_tests server}
     protected: list[str] = field(default_factory=list)  # patterns never writable, even if matched by `writable`
@@ -53,6 +54,39 @@ class Stage:
 
 def may_write(rel: str, writable: list[str], protected: list[str]) -> bool:
     return any(fnmatch.fnmatch(rel, p) for p in writable) and not any(fnmatch.fnmatch(rel, p) for p in protected)
+
+
+class RepeatGuard:
+    """Counts run_tests calls per filter. Past the limit the call is refused with a message that tells the agent to
+    stop and report BLOCKED: a stage that runs one test over and over is fighting a test it cannot satisfy
+    (sindri 015: one locked test run 9 times in a 112-turn, $2.17 code stage; the stage median is 17 turns)."""
+
+    def __init__(self, limit: int):
+        self.limit = limit
+        self.counts: dict[str, int] = {}
+        self.refused: list[str] = []
+
+    def check(self, test_filter: str) -> str | None:
+        """None to allow the run, else the reason it is refused."""
+        n = self.counts.get(test_filter, 0) + 1
+        self.counts[test_filter] = n
+        if not self.limit or n <= self.limit:
+            return None
+        self.refused.append(test_filter)
+        return (f"You have already run `{test_filter}` {n - 1} times in this stage; no more runs of it. "
+                "If a locked test cannot be satisfied honestly, stop now and make the last line of your summary "
+                "`BLOCKED: <test name>: <why>`. Otherwise fix the cause in the code first; do not keep re-running.")
+
+
+def _repeat_guard(guard: RepeatGuard):
+    async def hook(input_data, tool_use_id, context):
+        reason = guard.check(str(input_data.get("tool_input", {}).get("filter", "")))
+        if reason is None:
+            return {}
+        return {"hookSpecificOutput": {"hookEventName": "PreToolUse", "permissionDecision": "deny",
+                                       "permissionDecisionReason": reason}}
+
+    return hook
 
 
 def _write_guard(stage: Stage):
@@ -87,7 +121,7 @@ def _git_sha() -> str:
     return r.stdout.strip() or "uncommitted"
 
 
-async def _run_claude(stage: Stage, task: str, model: str, effort: str, prompt_text: str, cwd: Path, quiet: bool, note_tool):
+async def _run_claude(stage: Stage, task: str, model: str, effort: str, prompt_text: str, cwd: Path, quiet: bool, note_tool, guard: RepeatGuard):
     options = ClaudeAgentOptions(
         system_prompt=prompt_text,
         tools=[t for t in stage.tools if not t.startswith("mcp__")],
@@ -100,7 +134,8 @@ async def _run_claude(stage: Stage, task: str, model: str, effort: str, prompt_t
         max_turns=stage.max_turns,
         max_budget_usd=stage.max_budget_usd,
         setting_sources=["project"],  # project CLAUDE.md only; ignore the user's personal settings
-        hooks={"PreToolUse": [HookMatcher(matcher="Write|Edit", hooks=[_write_guard(stage)])]},
+        hooks={"PreToolUse": [HookMatcher(matcher="Write|Edit", hooks=[_write_guard(stage)]),
+                              HookMatcher(matcher="mcp__smedverk__run_tests", hooks=[_repeat_guard(guard)])]},
         output_format={"type": "json_schema", "schema": stage.output_schema} if stage.output_schema else None,
     )
     result = None
@@ -116,11 +151,13 @@ async def _run_claude(stage: Stage, task: str, model: str, effort: str, prompt_t
     return result
 
 
-async def _run_gemini(stage: Stage, task: str, model: str, effort: str, prompt_text: str, cwd: Path, quiet: bool, note_tool):
+async def _run_gemini(stage: Stage, task: str, model: str, effort: str, prompt_text: str, cwd: Path, quiet: bool, note_tool, guard: RepeatGuard):
     """Same stage on the Gemini API: our own loop, same write rules, same limits, same result fields."""
     from .gradle import RUN_TESTS_TOOL, run_tests, summarize
 
     async def run_tests_fn(args: dict) -> str:
+        if reason := guard.check(str(args.get("filter", ""))):
+            return reason
         return summarize(await run_tests(args["filter"]))  # ValueError (bad filter) becomes an error result
 
     extra = {"run_tests": gemini_agent.ExtraTool(
@@ -140,6 +177,7 @@ async def run_stage(stage: Stage, task: str, model: str = DEFAULT_MODEL, cwd: Pa
     prompt_text = stage.system_prompt
     started = dt.datetime.now(dt.timezone.utc)
     tool_calls: list[str] = []
+    guard = RepeatGuard(stage.max_same_test_runs)
 
     def note_tool(name: str, args: dict) -> None:
         arg = args.get("file_path") or args.get("pattern") or args.get("filter") or ""
@@ -148,9 +186,9 @@ async def run_stage(stage: Stage, task: str, model: str = DEFAULT_MODEL, cwd: Pa
         print(f"  [{stage.name}] {name.replace('mcp__smedverk__', '')} {arg}")
 
     if gemini_agent.is_gemini(model):
-        result = await _run_gemini(stage, task, model, effort, prompt_text, cwd, quiet, note_tool)
+        result = await _run_gemini(stage, task, model, effort, prompt_text, cwd, quiet, note_tool, guard)
     else:
-        result = await _run_claude(stage, task, model, effort, prompt_text, cwd, quiet, note_tool)
+        result = await _run_claude(stage, task, model, effort, prompt_text, cwd, quiet, note_tool, guard)
 
     record = {
         "stage": stage.name,
@@ -162,6 +200,7 @@ async def run_stage(stage: Stage, task: str, model: str = DEFAULT_MODEL, cwd: Pa
         "git_sha": _git_sha(),
         "started_at": started.isoformat(),
         "tool_calls": tool_calls,
+        "refused_test_runs": guard.refused,
         **stage.extra,
     }
     if result:
