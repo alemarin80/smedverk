@@ -17,6 +17,12 @@ TOML = '''# Tells the Smedverk factory how this product is built and tested.
 description = "{description}"
 '''
 
+# Android products: without it Robolectric opens a 320 x 470 dp window, and a UI test that lists more rows than fit there can never pass
+# (sindri spec 015 AC-3 cost a 112-turn code stage). A test class that sets its own @Config(qualifiers = ...) keeps it.
+ROBOLECTRIC = """# Default Robolectric window for every test class without its own @Config(qualifiers = ...): a tall phone (411 x 900 dp).
+qualifiers=w411dp-h900dp
+"""
+
 CI = """name: CI
 on:
   push: {{ branches: [main] }}
@@ -57,6 +63,8 @@ def init(root: Path, description: str = "") -> tuple[list[str], list[str]]:
         _put(root / "scripts" / name, (SCRIPTS / name).read_bytes(), done, skipped, root, 0o755)
     cmds = [" ".join(cfg.tests_run).replace("{filter}", "*"), *(" ".join(g) for g in cfg.gate)]
     _put(root / ".github/workflows/ci.yml", CI.format(commands="\n".join(f"          {c}" for c in cmds)), done, skipped, root)
+    if cfg.tests_run and cfg.tests_run[0] == "./gradlew":
+        _put(root / cfg.tests_root / "resources" / "robolectric.properties", ROBOLECTRIC, done, skipped, root)
     for d in (cfg.specs, cfg.checklists):
         (root / d).mkdir(exist_ok=True)
         keep = root / d / ".gitkeep"
