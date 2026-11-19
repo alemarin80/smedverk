@@ -22,6 +22,7 @@ class Config:
     checklists: str = "checklists"
     state: str = ".smedverk"                 # holds locks/, runs/
     max_criteria: int = 10                   # specs above this get a non-blocking "consider defer" note (0 = off)
+    max_amended_tests: int = 15              # an Amends: list that removes more locked tests than this gets a non-blocking "consider narrowing or splitting" note (0 = off)
     auto_approve_up_to: int = 0              # specs with at most this many criteria, no open questions and no Amends skip the approval stop (0 = always ask)
     autopilot_budget_usd: float = 0          # daily quota budget for `smedverk autopilot` (0 = off unless --budget is given)
     autopilot_approve_up_to: int = 10        # autopilot approves specs with at most this many criteria, no open questions, no Amends

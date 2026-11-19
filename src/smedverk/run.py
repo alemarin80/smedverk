@@ -196,6 +196,8 @@ async def run_all(spec: Path, auto_approve: bool = False, review: bool | None = 
         return finish("stopped", "amends", "; ".join(problems))
     if any(a.tests for a in pending):
         print("\nThis spec amends locked rules of older specs:\n" + amend.describe(pending))
+        if note := amend.describe_size(pending, CFG.max_amended_tests):
+            print("\n" + note)
         if warn := amend.describe_survivors(pending):
             print("\n" + warn + "\n")
         if not ask("Approve changing those locked tests?"):

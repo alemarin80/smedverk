@@ -428,5 +428,19 @@
   ],
   "expected": "fewer turns and a lower code stage cost than low effort",
   "measured": "first data point (sindri 024, one run, not conclusive): code stage at medium effort took 24 turns and $0.29 with no retry or revise round, against the medium median of 18 turns and $0.24 (sizes differ). Still to check with 013 and 023"
+ },
+ {
+  "id": "E32",
+  "date": "2026-11-19",
+  "commits": [
+   "64d59ce"
+  ],
+  "at": "2026-11-19T17:59:28+01:00",
+  "title": "Code stage: same run_tests filter refused after 4 runs per stage (max_same_test_runs); coder told to report BLOCKED",
+  "stages": [
+   "code"
+  ],
+  "expected": "caps retry loops on one unsatisfiable locked test (sindri 015: 9 runs of one test, 112 turns, $2.17)",
+  "measured": "not yet measured"
  }
 ]

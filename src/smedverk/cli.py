@@ -226,6 +226,8 @@ def main() -> None:
         if problems:
             sys.exit("; ".join(problems))
         print(amend.describe(pending) or "nothing to amend")
+        if note := amend.describe_size(pending, CFG.max_amended_tests):
+            print("\n" + note)
         if warn := amend.describe_survivors(pending):
             print("\n" + warn)
         if a.plan:

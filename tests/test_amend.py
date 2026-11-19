@@ -59,3 +59,14 @@ def test_no_warning_when_nothing_else_uses_the_label(tmp_path, monkeypatch):
     a = Amendment(Path("016-x.md"), "AC-1", [(menu, "ac1_shownWhileARowIsSelected")], ())
     assert amend.survivor_warnings([a]) == []
     assert amend.describe_survivors([a]) == ""
+
+
+def test_size_note_only_above_the_cap():
+    tests = [(Path("a/T.kt"), f"ac1_t{i}") for i in range(6)]
+    a = Amendment(Path("015-x.md"), "AC-1", tests, ())
+    b = Amendment(Path("009-y.md"), "AC-2", [(Path("a/U.kt"), "ac2_u")], ())
+    assert amend.describe_size([a, b], 7) == ""            # 7 removed, cap 7: fine
+    note = amend.describe_size([a, b], 6)
+    assert "removes 7 locked tests from 2 older spec(s) (cap 6)" in note and "[name]" in note
+    assert amend.describe_size([a, b], 0) == ""            # 0 = off
+    assert amend.describe_size([], 1) == ""

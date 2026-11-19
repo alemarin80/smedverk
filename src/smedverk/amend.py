@@ -146,6 +146,21 @@ def describe(amendments: list[Amendment]) -> str:
     return "\n".join(lines)
 
 
+def describe_size(amendments: list[Amendment], cap: int) -> str:
+    """A non-blocking note when the amendments remove more locked tests than the cap (0 = off).
+
+    The number of criteria does not predict the cost of a spec, the amends do: sindri 015 had 10 criteria like 009
+    but removed 28 locked tests of 6 older criteria and cost $7.25 against $3.72 (older tests that still touch the
+    changed UI block the code stage, E24).
+    """
+    removed = sum(len(a.tests) for a in amendments)
+    if cap <= 0 or removed <= cap:
+        return ""
+    specs = len({a.old_spec for a in amendments if a.tests})
+    return (f"Size check: this spec removes {removed} locked tests from {specs} older spec(s) (cap {cap}). Amend-heavy specs cost more in every stage. "
+            "Consider narrowing the `Amends:` filters ([name]), or building the amending change as its own smaller spec first.")
+
+
 STRING = re.compile(r'"((?:[^"\\\n]|\\.)+)"')
 
 
