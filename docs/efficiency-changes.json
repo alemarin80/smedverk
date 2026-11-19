@@ -442,5 +442,20 @@
   ],
   "expected": "caps retry loops on one unsatisfiable locked test (sindri 015: 9 runs of one test, 112 turns, $2.17)",
   "measured": "not yet measured"
+ },
+ {
+  "id": "E33",
+  "date": "2026-11-19",
+  "commits": [
+   "13061f3"
+  ],
+  "at": "2026-11-19T18:11:32+01:00",
+  "title": "Amend size note: non-blocking note when an Amends list removes more than max_amended_tests (15) locked tests",
+  "stages": [
+   "tests",
+   "code"
+  ],
+  "expected": "makes the amend-heavy cost driver visible before the paid test stage (sindri 015: 28 tests removed, $7.25; 009: 8 removed, $3.72)",
+  "measured": "not yet measured"
  }
 ]

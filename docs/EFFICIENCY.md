@@ -58,11 +58,26 @@ Rule: one change per commit, one row per change, so each row can be measured alo
 | E30 | 2026-11-19 | `b5cff5d` | `smedverk cost --outliers`: stage runs with more than twice the median turns of their stage (and at least 30) | runaway runs found in one command: sindri has 5 of 34 code runs at 44-112 turns (median 16-17) and 6 test runs at 52-76 (median 22-28). Workflow change, no cost signal of its own | the first output reproduced the hand analysis |
 | E31 | 2026-11-19 | sindri `62ea841` | `[effort] code = "medium"` (was `low`, E23); test stays `low` until sindri 013, 023 and 024 have run with E25 and E26. In the sindri logs, Sonnet code stages: low $0.34 / 22 turns median (10 runs), medium $0.24 / 18 (13), high $0.24 / 16 (9); sizes differ, so a hint, not a proof | fewer turns and a lower code stage cost on the next specs | first data point (sindri 024, one run, not conclusive): code stage at medium effort took 24 turns and $0.29 with no retry or revise round, against the medium median of 18 turns and $0.24 (sizes differ). Still to check with 013 and 023 |
 | E32 | 2026-11-19 | `64d59ce` | Code stage: the same run_tests filter may run 4 times per stage (`max_same_test_runs` under `[code]`, 0 = off); the next run is refused and the coder is told to end with `BLOCKED: ...`, which takes the E17 route | caps the retry loop on one unsatisfiable locked test: sindri 015 ran one test 9 times in a 112-turn, $2.17 code stage (median 17 turns, $0.24-0.34). Across the sindri code and test logs the same filter ran once in 40 stages, twice in 12, 3 times in 6, 4 times in 2 (sindri 018 code, 024 test) and 9 times in 1, so the limit would only have cut 015 | not yet measured: look for `refused_test_runs` in new code-stage run logs and whether the stage then ends with `BLOCKED`. Risk: a legitimate fourth run of a spec-wide filter after many edits |
+| E33 | 2026-11-19 | `13061f3` | Amend size note: when an `Amends:` list removes more than `max_amended_tests` (default 15, 0 = off) locked tests, `run` and `amend` print a non-blocking note before the amend approval (narrow the filters, or build the amending change as its own spec). Free, no paid revision | makes the cost driver visible before the paid test stage: criteria count did not predict cost (sindri 015 and 009 both had 10 criteria; 015 removed 28 locked tests of 6 criteria and cost $7.25, 009 removed 8 and cost $3.72). The cap of 15 would have flagged 015 only | not yet measured: whether flagged specs get narrowed or split, and whether their cost then drops. Cap 15 is a guess from two data points |
 
 ## Planned (not done yet)
 | Change | Expected |
 |---|---|
 | Narrower file reading per stage | weaker than first thought, see the analysis below; only worth it for the test stage |
+
+## Analysis: why code stages were blocked (sindri, 2026-11-19)
+Question: is a free pre-flight check before the code stage worth building? Method: the `BLOCKED:` last line of every sindri code-stage run log (7 blocked runs in 6 specs).
+
+| Spec | Blocked by | Class | Already addressed |
+|---|---|---|---|
+| 005 (2 runs, $1.75) | an old long-press test contradicting a new criterion | missing amend | E19, E28 |
+| 006 ($0.64) | a locked test class with no `@Test` method | empty class | E01 |
+| 015 ($2.17) | a test needing six rows in Robolectric's small default window | environment | E25, E29 |
+| 015 ($0.39) | 10 old tests using the removed long-press menu | old tests vs new UI | E24, E28 |
+| 018 ($0.78) | a new test asserting line wrap, which Robolectric never does | new test unsatisfiable | E17 (auto fix) |
+| 024 ($0.29) | a new test using a 71-character name the store rejects above 50 | new test contradicts existing code | E17 (auto fix) |
+
+Conclusion: four of the six classes already have a fix. The two left are tests written in the same spec that cannot pass (018, 024; also kost 009). No free check can see that without running the code, and a blocked run now costs about $0.3-0.8 plus about $0.4 for the E17 fix, close to what the test reviewer costs per spec (about $1, off by E08). So no pre-flight check is planned; watch whether new unsatisfiable-test blocks keep coming (each is a data point for turning the reviewer on for specs with UI-layout or length assertions).
 
 ## Visuals
 `smedverk eval dashboard` now covers every product next to the factory and writes `~/.config/smedverk/dashboard.html` (first section "All specs": total cost per spec over time with a marker per change, a table per spec with cost by stage, turns, criteria and human stops). Human stops come from `runs/outcomes.jsonl`, which every run now appends to (logged from 2026-11-11 on; older specs show `-`). `smedverk eval dashboard` draws cost per run for the spec, tests and code stages, with a dashed marker (E-id) where each change was committed, plus a before/after average per change. It reads `docs/efficiency-changes.json`, the machine form of the table above; a test fails if the two list different IDs. To add a change: add the row here, add the same ID to the JSON (`stages` uses pipeline names `spec`, `tests`, `code`; `at` is the commit time). Before/after averages are rough: changes overlap in time and early runs include comparison runs.
