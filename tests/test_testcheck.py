@@ -486,3 +486,22 @@ def test_amend_filter_removes_only_matching_tests():
     assert removed == ["ac15_topBarShows"] and "ac15_rowShowsName" in out
     out, removed = remove_test_functions(src, "AC-15")
     assert sorted(removed) == ["ac15_rowShowsName", "ac15_topBarShows"]
+
+
+def test_find_adb_prefers_env_then_path_then_sdk_and_never_needs_wslpath(tmp_path, monkeypatch):
+    import smedverk.device as d
+    monkeypatch.setenv("HOME", str(tmp_path))
+    monkeypatch.setenv("ADB", str(tmp_path / "mine"))
+    assert d.find_adb() == tmp_path / "mine"
+    monkeypatch.delenv("ADB")
+    on_path = tmp_path / "bin-adb"
+    on_path.write_text("")
+    monkeypatch.setattr(d.shutil, "which", lambda name: str(on_path) if name == "adb" else None)
+    assert d.find_adb() == on_path
+    monkeypatch.setattr(d.shutil, "which", lambda name: None)
+    sdk = tmp_path / "Android/Sdk/platform-tools/adb"
+    sdk.parent.mkdir(parents=True)
+    sdk.write_text("")
+    assert d.find_adb() == sdk
+    sdk.unlink()
+    assert d.find_adb() == tmp_path / "Android/platform-tools-win/adb.exe"  # nothing found: the old default, named in the hint

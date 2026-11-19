@@ -2,12 +2,24 @@
 from __future__ import annotations
 
 import os
+import shutil
 import subprocess
 from pathlib import Path
 
 from . import runner
 
-ADB = Path(os.environ.get("ADB", Path.home() / "Android/platform-tools-win/adb.exe"))
+def find_adb() -> Path:
+    """$ADB, else adb on PATH, else the Android SDK's, else the old Windows adb.exe (WSL). The last is also what the 'no adb' hint names."""
+    if os.environ.get("ADB"):
+        return Path(os.environ["ADB"])
+    windows = Path.home() / "Android/platform-tools-win/adb.exe"
+    for found in (shutil.which("adb"), Path.home() / "Android/Sdk/platform-tools/adb", windows):
+        if found and Path(found).exists():
+            return Path(found)
+    return windows
+
+
+ADB = find_adb()
 APK = runner.CFG.apk
 
 
@@ -37,7 +49,10 @@ def install(addr: str | None = None) -> str:
         apk = runner.REPO / APK
         if not apk.exists():
             return f"no APK at {APK}; build it first (./gradlew assembleDebug)"
-        wpath = subprocess.run(["wslpath", "-w", str(apk)], capture_output=True, text=True).stdout.strip() or str(apk)
+        # adb.exe (WSL) needs a Windows path; a Linux adb takes the path as it is
+        wpath = str(apk)
+        if ADB.suffix == ".exe" and shutil.which("wslpath"):
+            wpath = subprocess.run(["wslpath", "-w", str(apk)], capture_output=True, text=True).stdout.strip() or wpath
         res = _adb("install", "-r", wpath)
         if "Success" not in res.stdout:
             return "install failed: " + (res.stdout + res.stderr).strip().splitlines()[-1]

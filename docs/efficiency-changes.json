@@ -296,5 +296,137 @@
   "kind": "workflow",
   "expected": "no more memory-killed or stalled runs",
   "measured": "not yet measured"
+ },
+ {
+  "id": "E23",
+  "date": "2026-11-16",
+  "commits": [
+   "5fa4ed8"
+  ],
+  "at": "2026-11-16T09:18:06+01:00",
+  "title": "Low reasoning effort for the test and code stages of sindri spec 015",
+  "stages": [
+   "test",
+   "code"
+  ],
+  "expected": "fewer thinking tokens per turn, so a lower test and code stage cost",
+  "measured": "inconclusive (see EFFICIENCY.md)"
+ },
+ {
+  "id": "E24",
+  "date": "2026-11-16",
+  "commits": [
+   "d55a411"
+  ],
+  "at": "2026-11-16T09:18:06+01:00",
+  "title": "Make old tests forward-compatible before an amending spec removes a UI path",
+  "stages": [
+   "code"
+  ],
+  "kind": "workflow",
+  "expected": "avoids a code stage blocked at the whole-suite gate by locked tests of older specs",
+  "measured": "partly (see EFFICIENCY.md)"
+ },
+ {
+  "id": "E25",
+  "date": "2026-11-19",
+  "commits": [
+   "295c20a"
+  ],
+  "at": "2026-11-19T17:21:38+01:00",
+  "title": "Sindri: default Robolectric window 411x900dp for test classes without their own @Config",
+  "stages": [
+   "test",
+   "code"
+  ],
+  "expected": "no locked UI test assumes rows that do not fit Robolectric's 320x470dp window",
+  "measured": "not yet measured"
+ },
+ {
+  "id": "E26",
+  "date": "2026-11-19",
+  "commits": [
+   "295c20a"
+  ],
+  "at": "2026-11-19T17:21:38+01:00",
+  "title": "Sindri: test harness section in CLAUDE.md (which Support.kt and which test to copy)",
+  "stages": [
+   "test"
+  ],
+  "expected": "fewer exploratory reads in the test stage",
+  "measured": "not yet measured"
+ },
+ {
+  "id": "E27",
+  "date": "2026-11-19",
+  "commits": [
+   "e6d8b3d",
+   "c4e161e"
+  ],
+  "at": "2026-11-19T16:56:54+01:00",
+  "title": "Sindri: criteria and amend lists of specs 013, 023, 024 written by hand and approved, so the paid spec stage is skipped",
+  "stages": [
+   "spec"
+  ],
+  "kind": "workflow",
+  "expected": "about $0.7-1.1 per spec (spec stage plus its review)",
+  "measured": "not yet measured"
+ },
+ {
+  "id": "E28",
+  "date": "2026-11-19",
+  "commits": [
+   "cd836bf"
+  ],
+  "at": "2026-11-19T17:34:23+01:00",
+  "title": "amend warns about surviving locked tests that mention labels of the tests it removes; amend --plan",
+  "stages": [
+   "code"
+  ],
+  "kind": "workflow",
+  "expected": "avoids a late gate failure from a locked test that still uses a removed UI element",
+  "measured": "not yet measured"
+ },
+ {
+  "id": "E29",
+  "date": "2026-11-19",
+  "commits": [
+   "b414372"
+  ],
+  "at": "2026-11-19T17:34:38+01:00",
+  "title": "init scaffolds the default Robolectric window for gradle products",
+  "stages": [
+   "test"
+  ],
+  "kind": "workflow",
+  "expected": "a new product cannot hit the five-row window trap",
+  "measured": "not yet measured"
+ },
+ {
+  "id": "E30",
+  "date": "2026-11-19",
+  "commits": [
+   "b5cff5d"
+  ],
+  "at": "2026-11-19T17:34:59+01:00",
+  "title": "cost --outliers: stage runs with far more turns than the median of their stage",
+  "stages": [],
+  "kind": "workflow",
+  "expected": "runaway runs found in one command instead of by hand",
+  "measured": "not yet measured"
+ },
+ {
+  "id": "E31",
+  "date": "2026-11-19",
+  "commits": [
+   "62ea841"
+  ],
+  "at": "2026-11-19T17:55:00+01:00",
+  "title": "Sindri: code stage back to medium effort (test stays low)",
+  "stages": [
+   "code"
+  ],
+  "expected": "fewer turns and a lower code stage cost than low effort",
+  "measured": "not yet measured"
  }
 ]
