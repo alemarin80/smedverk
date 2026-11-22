@@ -471,5 +471,19 @@
   ],
   "expected": "stops runaway code stages that vary the filter (sindri 026: 53 turns, 029: 68 turns / $1.51); 50 of 54 code stages ran tests at most 5 times; small saving, about $1-2 over 54 stages",
   "measured": "not yet measured"
+ },
+ {
+  "id": "E35",
+  "date": "2026-11-22",
+  "commits": [
+   "8b26e70"
+  ],
+  "at": "2026-11-22T21:10:27+01:00",
+  "title": "Sindri: test effort medium for the next four specs (experiment against the low-effort retry rate)",
+  "stages": [
+   "test"
+  ],
+  "expected": "fewer test-fix retries (7 of 10 first test stages at low); pays off if the retry rate falls to 4 of 10 or fewer for less than $0.2 more per test stage",
+  "measured": "not yet measured (baseline: test stage median 20 turns / $0.43 at low, retry in 7 of 10, total per spec median $1.20)"
  }
 ]
