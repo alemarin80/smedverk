@@ -354,7 +354,7 @@
    "test"
   ],
   "expected": "fewer exploratory reads in the test stage",
-  "measured": "first data point (sindri 024, small spec, hand-written; one run, so not conclusive): test stage at low effort took 21 turns and $0.29, against a stage median of 22-28 turns (61 for 015); no retry. Still to check with 013 and 023"
+  "measured": "10 specs (023-031, 013; 2026-11-19 to 11-22): test stage at low effort median 20 turns and $0.43 (older 22-28 turns); 7 of 10 needed a test-fix retry after the code stage met an unsatisfiable test (retries $0.05-0.36 each). Read counts not compared"
  },
  {
   "id": "E27",
@@ -370,7 +370,7 @@
   ],
   "kind": "workflow",
   "expected": "about $0.7-1.1 per spec (spec stage plus its review)",
-  "measured": "not yet measured. First built hand-written spec: 024, $0.58 in total. **How to close this row:** after the next 4-6 hand-written specs (013 and 023 are next), compare with the factory-written baseline (about 3 of 14 sindri specs hit a blocked code stage). Keep hand-writing as the default for amend-heavy specs only if blocked code runs, revise rounds and code-review blockers are no worse and total cost per spec is lower for similar size. One blocked run, reviewer blocker or wrong spec outweighs the $1 saving. Caveat: a spec written with the full session context is stronger than what another session or person would write"
+  "measured": "not yet measured. First built hand-written spec: 024, $0.58 in total. **How to close this row:** after the next 4-6 hand-written specs (013 and 023 are next), compare with the factory-written baseline (about 3 of 14 sindri specs hit a blocked code stage). Keep hand-writing as the default for amend-heavy specs only if blocked code runs, revise rounds and code-review blockers are no worse and total cost per spec is lower for similar size. One blocked run, reviewer blocker or wrong spec outweighs the $1 saving. Caveat: a spec written with the full session context is stronger than what another session or person would write | 10 hand-written specs built by 2026-11-22: total $0.59-2.77 (median $1.20; older median about $3.0, about $2 without spec stages), 1 of 10 stopped for a human (031) against about 3 of 14 before, reviewer blockers not measured. No worse and cheaper: keep for amend-heavy specs; the gain is confounded by E25/E26"
  },
  {
   "id": "E28",
@@ -427,7 +427,7 @@
    "code"
   ],
   "expected": "fewer turns and a lower code stage cost than low effort",
-  "measured": "first data point (sindri 024, one run, not conclusive): code stage at medium effort took 24 turns and $0.29 with no retry or revise round, against the medium median of 18 turns and $0.24 (sizes differ). Still to check with 013 and 023"
+  "measured": "10 specs (see E26): first code attempts at medium median 23 turns and $0.31 (older medium 18 turns, $0.24); worse mainly through two runaway stages (026: 53 turns, 029: 68 turns, $1.51); without them 20 turns, $0.30. Not conclusive; keep medium"
  },
  {
   "id": "E32",
@@ -456,6 +456,20 @@
    "code"
   ],
   "expected": "makes the amend-heavy cost driver visible before the paid test stage (sindri 015: 28 tests removed, $7.25; 009: 8 removed, $3.72)",
+  "measured": "not yet measured"
+ },
+ {
+  "id": "E34",
+  "date": "2026-11-22",
+  "commits": [
+   "b3f0540"
+  ],
+  "at": "2026-11-22T21:06:27+01:00",
+  "title": "Code stage: at most 6 run_tests calls per stage under any filters (max_test_runs); coder told to report BLOCKED",
+  "stages": [
+   "code"
+  ],
+  "expected": "stops runaway code stages that vary the filter (sindri 026: 53 turns, 029: 68 turns / $1.51); 50 of 54 code stages ran tests at most 5 times; small saving, about $1-2 over 54 stages",
   "measured": "not yet measured"
  }
 ]
