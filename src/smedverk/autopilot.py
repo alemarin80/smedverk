@@ -19,7 +19,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from .cost import estimate, load_runs
-from .runner import CFG, REPO
+from .runner import CFG, REPO, SMEDVERK
 
 ITEM = re.compile(r"^- (?:\[ \] (\d{3}) (.+?)\s*\[auto\]|\[auto\] (\d{3}) (.+?))\s*$")   # `- [ ] 010 Title [auto]` or `- [auto] 010 Title`
 DEFAULT_ESTIMATE = 2.5   # dollars for a whole spec when there is no history yet
@@ -82,11 +82,12 @@ def write_draft(item: Item) -> Path:
 
 
 def all_runs() -> list[dict]:
-    """Stage runs of every product next to this one: the quota is one account's, not one product's."""
+    """Stage runs of every known product: the quota is one account's, not one product's."""
     import json
+    from . import products
     runs = list(load_runs())
-    for sib in sorted(REPO.parent.iterdir()) if REPO.parent.exists() else []:
-        if sib != REPO and (sib / "smedverk.toml").exists() and (sib / CFG.state / "runs").exists():
+    for sib in products.listing(SMEDVERK):
+        if sib != REPO.resolve() and (sib / CFG.state / "runs").exists():
             for f in sorted((sib / CFG.state / "runs").glob("*.json")):
                 try:
                     d = json.loads(f.read_text())

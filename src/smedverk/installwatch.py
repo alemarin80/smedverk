@@ -1,6 +1,6 @@
 """`smedverk install-watch`: waits for the phone and installs every product's newest APK by itself.
 
-It looks at all products next to the factory (folders with a smedverk.toml). An APK is installed when its content differs
+It looks at all known products (see products.py). An APK is installed when its content differs
 from what was last installed (remembered per app id in ~/.config/smedverk/installed.json). It installs only; it never
 starts the apps, never builds, and never fails when no phone is there. Free: it polls adb, no agent runs.
 """
@@ -21,7 +21,8 @@ ADB = Path(os.environ.get("ADB", Path.home() / "Android/platform-tools-win/adb.e
 
 
 def products() -> list[Path]:
-    return [p for p in sorted(FACTORY.parent.iterdir()) if p != FACTORY and (p / config.FILE).exists()]
+    from . import products as known
+    return [p for p in known.listing(FACTORY) if p != FACTORY]
 
 
 def _state() -> dict:

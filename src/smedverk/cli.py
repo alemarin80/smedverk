@@ -33,7 +33,7 @@ from pathlib import Path
 
 from .lint import lint, tag_counts
 from .pipeline import AUTHOR_MODEL, CODE_MODEL, REVIEW_MODEL, TEST_MODEL, check_tests, code_pipeline, review, spec_pipeline, tests_pipeline
-from .runner import CFG, REPO
+from .runner import CFG, REPO, SMEDVERK
 
 KEY_FILE = Path.home() / ".config" / "smedverk" / "anthropic_key"
 
@@ -113,6 +113,7 @@ def main() -> None:
     evs.add_parser("dashboard")
     ini = sub.add_parser("init"); ini.add_argument("path", nargs="?", default="."); ini.add_argument("--description", default="")
     sub.add_parser("listen")
+    sub.add_parser("products")
     sub.add_parser("status")
     co = sub.add_parser("cost"); co.add_argument("spec", nargs="?"); co.add_argument("--outliers", action="store_true", help="list stage runs with far more turns than the median of their stage")
     k = sub.add_parser("code"); k.add_argument("spec")
@@ -127,9 +128,18 @@ def main() -> None:
         shown = f"about ${est:.2f}" if est is not None else "unknown (no earlier runs), up to ~$10"
         if input(f"smedverk {a.cmd}: estimated cost {shown} (API-equivalent, counts against your quota). Continue? [y/N] ").strip().lower() != "y":
             sys.exit("cancelled")
+    if a.cmd not in ("init", "products"):
+        from . import products
+        products.register(REPO)
+    if a.cmd == "products":
+        from . import products
+        print("\n".join(map(str, products.listing(SMEDVERK))) or "no products found (run `smedverk init` in a repo, or any command inside one that has a smedverk.toml)")
+        sys.exit(0)
     if a.cmd == "init":
+        from . import products
         from .init import init
         done, skipped = init(Path(a.path), a.description)
+        products.register(Path(a.path))
         print("\n".join(f"created  {f}" for f in done) + ("\n" if done else "") + "\n".join(f"kept     {f} (already there)" for f in skipped))
         print("next: edit smedverk.toml and ci.yml for your stack, then run scripts/install-hooks.sh")
         sys.exit(0)

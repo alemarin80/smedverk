@@ -1,6 +1,6 @@
 # Smedverk (the factory)
 
-AI software factory: spec -> tests -> code -> review, run from a product repo (`../sindri`, `../kost`). Read `README.md` for use, `TODO.md` for the backlog, `docs/FACTORY.md` for the case study, `docs/EFFICIENCY.md` for the efficiency log.
+AI software factory: spec -> tests -> code -> review, run from a product repo. A product is any repo with a `smedverk.toml`, wherever it lives; list them with `smedverk products`. The factory stores no paths in the repo and uses the folder you run it from.
 
 ## Rules
 - Quota is tight: do not start paid agent runs (`smedverk run|spec|tests|code`, `eval run`) unless the user asks. Free local work (code, tests, docs, local commits) can go ahead without asking.

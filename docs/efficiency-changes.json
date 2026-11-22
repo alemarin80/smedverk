@@ -370,7 +370,7 @@
   ],
   "kind": "workflow",
   "expected": "about $0.7-1.1 per spec (spec stage plus its review)",
-  "measured": "not yet measured"
+  "measured": "not yet measured. First built hand-written spec: 024, $0.58 in total. **How to close this row:** after the next 4-6 hand-written specs (013 and 023 are next), compare with the factory-written baseline (about 3 of 14 sindri specs hit a blocked code stage). Keep hand-writing as the default for amend-heavy specs only if blocked code runs, revise rounds and code-review blockers are no worse and total cost per spec is lower for similar size. One blocked run, reviewer blocker or wrong spec outweighs the $1 saving. Caveat: a spec written with the full session context is stronger than what another session or person would write"
  },
  {
   "id": "E28",

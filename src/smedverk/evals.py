@@ -159,11 +159,12 @@ def stage_chart(stage: str, rs: list[dict], changes: list[dict]) -> str:
 
 
 def product_dirs() -> list[Path]:
-    return [p for p in sorted(runner.SMEDVERK.parent.iterdir()) if (p / "smedverk.toml").exists()]
+    from . import products
+    return products.listing(runner.SMEDVERK)
 
 
 def spec_rows() -> list[dict]:
-    """One row per spec over every product next to the factory: total cost by stage, turns, criteria, human stops."""
+    """One row per spec over every known product (see products.py): total cost by stage, turns, criteria, human stops."""
     from . import config
     from .lint import criteria
     out = []
