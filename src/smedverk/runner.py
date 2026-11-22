@@ -39,6 +39,7 @@ class Stage:
     max_turns: int = 40
     max_budget_usd: float = 2.0
     max_same_test_runs: int = 0  # refuse the same run_tests filter after this many runs in one stage (0 = no limit)
+    max_test_runs: int = 0       # refuse any run_tests call after this many in one stage (0 = no limit)
     output_schema: dict | None = None  # JSON schema -> structured_output on the result
     mcp_servers: dict = field(default_factory=dict)  # in-process tools, e.g. {"smedverk": run_tests server}
     protected: list[str] = field(default_factory=list)  # patterns never writable, even if matched by `writable`
@@ -61,15 +62,24 @@ class RepeatGuard:
     stop and report BLOCKED: a stage that runs one test over and over is fighting a test it cannot satisfy
     (sindri 015: one locked test run 9 times in a 112-turn, $2.17 code stage; the stage median is 17 turns)."""
 
-    def __init__(self, limit: int):
+    def __init__(self, limit: int, total_limit: int = 0):
         self.limit = limit
+        self.total_limit = total_limit
+        self.total = 0
         self.counts: dict[str, int] = {}
         self.refused: list[str] = []
 
     def check(self, test_filter: str) -> str | None:
-        """None to allow the run, else the reason it is refused."""
+        """None to allow the run, else the reason it is refused. Two limits: one filter run too often, and too many runs in
+        total (a coder that tries `spec029.*`, then the class, then the one test is not caught by the first limit)."""
         n = self.counts.get(test_filter, 0) + 1
         self.counts[test_filter] = n
+        self.total += 1
+        if self.total_limit and self.total > self.total_limit:
+            self.refused.append(test_filter)
+            return (f"You have already run tests {self.total - 1} times in this stage; no more runs. "
+                    "If a locked test cannot be satisfied honestly, stop now and make the last line of your summary "
+                    "`BLOCKED: <test name>: <why>`. Otherwise stop and report what is still failing.")
         if not self.limit or n <= self.limit:
             return None
         self.refused.append(test_filter)
@@ -177,7 +187,7 @@ async def run_stage(stage: Stage, task: str, model: str = DEFAULT_MODEL, cwd: Pa
     prompt_text = stage.system_prompt
     started = dt.datetime.now(dt.timezone.utc)
     tool_calls: list[str] = []
-    guard = RepeatGuard(stage.max_same_test_runs)
+    guard = RepeatGuard(stage.max_same_test_runs, stage.max_test_runs)
 
     def note_tool(name: str, args: dict) -> None:
         arg = args.get("file_path") or args.get("pattern") or args.get("filter") or ""

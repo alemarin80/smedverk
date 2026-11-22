@@ -39,3 +39,17 @@ def test_config_default_and_toml(tmp_path):
     assert Config().max_same_test_runs == 4
     (tmp_path / "smedverk.toml").write_text("[code]\nmax_same_test_runs = 0\n")
     assert load(tmp_path).max_same_test_runs == 0
+
+
+def test_total_limit_catches_runs_that_change_the_filter_each_time():
+    g = RepeatGuard(4, total_limit=3)
+    assert [g.check(f) for f in ("dev.x.*", "dev.x.A", "dev.x.A.t")] == [None, None, None]
+    reason = g.check("dev.x.B")
+    assert reason and "BLOCKED:" in reason and "3 times" in reason
+    assert g.refused == ["dev.x.B"]
+
+
+def test_total_limit_default_and_off():
+    assert Config().max_test_runs == 6
+    g = RepeatGuard(0, total_limit=0)
+    assert all(g.check(f"dev.x.{i}") is None for i in range(50))
