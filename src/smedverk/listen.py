@@ -53,8 +53,20 @@ def handle(channel, text: str) -> None:
         channel.send(HELP)
 
 
-def listen(channel) -> None:
-    channel.send("Smedverk is listening. Send 'help' for commands.")
-    while True:
-        for text in channel.poll(30):
-            handle(channel, text)
+def listen(channel, pause_s: float = 5, rounds: int | None = None) -> None:
+    """Runs until stopped. A network error (timeout, no connection) is waited out and retried, never fatal."""
+    import sys
+    import time
+    try:
+        channel.send("Smedverk is listening. Send 'help' for commands.")
+    except OSError as e:
+        print(f"could not send the greeting yet ({e}); will keep trying to read", file=sys.stderr)
+    n = 0
+    while rounds is None or n < rounds:
+        n += 1
+        try:
+            for text in channel.poll(30):
+                handle(channel, text)
+        except OSError as e:
+            print(f"chat connection problem ({e}); retrying in {pause_s:g}s", file=sys.stderr)
+            time.sleep(pause_s)
