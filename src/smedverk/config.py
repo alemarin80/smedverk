@@ -54,6 +54,8 @@ class Config:
     apk: str = "app/build/outputs/apk/debug/app-debug.apk"
     app_id: str = "dev.sindri"
     activity: str = ".MainActivity"
+    firebase_app: str = ""                   # Firebase App Distribution: app id from the Firebase console (smedverk distribute); empty = off
+    firebase_groups: str = ""                # tester group aliases, comma separated
 
     def effort_for(self, stage: str, retry: bool = False) -> str:
         table = dict(self.effort)

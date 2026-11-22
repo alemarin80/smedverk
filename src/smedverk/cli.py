@@ -100,6 +100,7 @@ def main() -> None:
     ru.add_argument("--pr", action="store_true", help="push the branch and open a PR (needs a remote and gh)")
     am = sub.add_parser("amend"); am.add_argument("spec"); am.add_argument("--plan", action="store_true", help="only show what would be removed and which surviving tests mention the removed labels; change nothing")
     sub.add_parser("install")
+    dist = sub.add_parser("distribute"); dist.add_argument("--notes", default=""); dist.add_argument("--force", action="store_true", help="upload again even if this APK was already sent")
     iw = sub.add_parser("install-watch"); iw.add_argument("--once", action="store_true", help="check once and exit"); iw.add_argument("--interval", type=int, default=30)
     apl = sub.add_parser("autopilot"); apl.add_argument("--budget", type=float, default=None, help="daily quota budget in dollars (default: autopilot_budget_usd in smedverk.toml)")
     apl.add_argument("--dry-run", action="store_true", help="show what would run, spend nothing")
@@ -254,6 +255,10 @@ def main() -> None:
         if channel is None:
             sys.exit(f"Telegram is off. To turn it on, see docs/TELEGRAM.md (needs {CONFIG}).")
         listen(channel)
+
+    elif a.cmd == "distribute":
+        from .distribute import distribute
+        print(distribute(a.notes, a.force))
 
     elif a.cmd == "install-watch":
         from .installwatch import watch
