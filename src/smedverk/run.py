@@ -183,6 +183,8 @@ async def run_all(spec: Path, auto_approve: bool = False, review: bool | None = 
             facts = [f"Approve {spec.name}? {sum(counts.values())} criteria; next are the paid tests and code stages (about ${est:.2f} for the whole run)." if est
                      else f"Approve {spec.name}? {sum(counts.values())} criteria; next are the paid tests and code stages."]
             facts += [f"Open question: {q}" for q in oqs]
+            from .preflight import preflight
+            facts += [f"Check: spec {w}" for w in preflight(spec)]
             card = decision_card("approve the spec", facts, "reply `go` to approve" + (" and accept my recommendations" if oqs else "") + ", or say what to change.")
             print("\n" + card)
             if not ask("Approve this spec and build it?"):

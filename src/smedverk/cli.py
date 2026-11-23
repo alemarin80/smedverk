@@ -287,6 +287,9 @@ def main() -> None:
             print(f"{'ok  ' if not errs else 'FAIL'} {path.name}  {tag_counts(path.read_text())}")
             for e in errs:
                 print(f"     - {e}")
+            from .preflight import preflight
+            for w in preflight(path):
+                print(f"     ? {w}")
             bad += bool(errs)
         sys.exit(1 if bad else 0)
 
