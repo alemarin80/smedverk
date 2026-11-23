@@ -11,6 +11,7 @@
   smedverk tests specs/001-...md  test agent -> checks + test run -> reviewer -> revise (<=2) -> your approval
   smedverk check-tests specs/001-...md   traceability checks + run the spec's tests (free)
   smedverk approve-tests specs/001-...md YOU run this: locks the tests; CI rejects any later change
+  smedverk fix specs/001-...md "why"   after editing code/tests/spec by hand (small, understood cause): re-locks the tests and logs the reason (no agent cost)
   smedverk run specs/001-...md    the whole line: spec -> your OK -> tests (auto-lock) -> code -> commit on its own branch
                                   (--no-commit to skip; --pr also pushes and opens a PR); stops only where a human is needed
   smedverk install-watch          wait for the phone and install every product's newest APK by itself
@@ -122,6 +123,7 @@ def main() -> None:
     k.add_argument("--review", action=argparse.BooleanOptionalAction, default=None, help="force the reviewer on/off (default: off; the free checks are the gate)")
     c = sub.add_parser("check-tests"); c.add_argument("spec")
     ap = sub.add_parser("approve-tests"); ap.add_argument("spec")
+    fx = sub.add_parser("fix"); fx.add_argument("spec"); fx.add_argument("reason")
     a = p.parse_args()
     if a.cmd in ("tests", "code") and sys.stdin.isatty() and not os.environ.get("SMEDVERK_YES"):
         from .cost import estimate, load_runs
@@ -337,6 +339,12 @@ def main() -> None:
         if errs := check(path, REPO / test_dir(spec_num(path))):
             sys.exit("Not approvable:\n" + "\n".join(errs))
         print(f"locked: {write_lock(path, REPO / test_dir(spec_num(path))).relative_to(REPO)}  (commit it)")
+
+    elif a.cmd == "fix":
+        from .fix import hand_fix
+        changed = hand_fix(_path(a.spec), a.reason)
+        print("re-locked, changed locked files:\n" + "\n".join(f"  {c}" for c in changed))
+        print("Run the spec's tests (smedverk check-tests ...), then commit the lock, tests, code and spec together.")
 
 
 if __name__ == "__main__":

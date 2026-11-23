@@ -77,14 +77,14 @@ def decision_card(title: str, facts: list[str], reply: str) -> str:
     return "\n".join(out)
 
 
-def log_outcome(spec: Path, outcome: str, stage: str, cost: float) -> None:
+def log_outcome(spec: Path, outcome: str, stage: str, cost: float, **extra) -> None:
     """One line per finished run in runs/outcomes.jsonl: the dashboard counts the 'stopped' ones as human stops per spec."""
     import datetime as dt
     try:
         RUNS.mkdir(parents=True, exist_ok=True)
         with (RUNS / "outcomes.jsonl").open("a") as f:
             f.write(json.dumps({"when": dt.datetime.now().isoformat(timespec="seconds"), "spec": spec.name, "outcome": outcome,
-                                "stage": stage, "cost_usd": cost}) + "\n")
+                                "stage": stage, "cost_usd": cost, **extra}) + "\n")
     except OSError:
         pass
 
