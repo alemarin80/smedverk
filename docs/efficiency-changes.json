@@ -484,6 +484,6 @@
    "test"
   ],
   "expected": "fewer test-fix retries (7 of 10 first test stages at low); pays off if the retry rate falls to 4 of 10 or fewer for less than $0.2 more per test stage",
-  "measured": "not yet measured (baseline: test stage median 20 turns / $0.43 at low, retry in 7 of 10, total per spec median $1.20)"
+  "measured": "4 specs (032, 033, 034, 022): 3 of 4 first test stages at medium needed a test-fix retry (low: 7 of 10); test stage 26 turns / $0.67, 66 / $1.41, 19 / $0.49, 22 / $0.62 (low median 20 turns / $0.43); total per spec $2.01-2.84 (low median $1.20). Medium does not help: go back to low"
  }
 ]
