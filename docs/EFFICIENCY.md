@@ -125,7 +125,7 @@ Moved here from the old `docs/FACTORY.md`.
 
 ![Bar chart: average cost of tests and code per spec for five groups of sindri specs](img/cost-per-spec.svg)
 
-Of the 38 changes in the table, 11 have a measured result of their own (E23 and E31 are inconclusive); 27 have only an expected one (E05 points to the next row). The count comes from the `measured` field of `docs/efficiency-changes.json`: a row counts as measured when that text does not start with "not yet".
+Of the 38 changes in the table, 11 have a measured result of their own (E23 and E31 are inconclusive); 27 have only an expected one (E05 points to the next row). The count comes from the `measured` field of `docs/efficiency-changes.json`: a row counts as measured when that text does not start with "not yet" and does not say "see the next row". A test (`tests/test_efficiency_count.py`) fails when this line and the JSON disagree.
 
 ![Bar chart: tests 43 percent of the cost, code 33 percent, spec 24 percent](img/money.svg)
 
