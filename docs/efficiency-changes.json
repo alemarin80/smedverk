@@ -516,5 +516,18 @@
   ],
   "expected": "warn before the paid stages when a spec names older specs with locked tests and no Amends line; sindri 034 stopped at code on 032's locked dialog tests and the run was paid again (whole run about $2.8); on the real 034 draft it names 032 but also 020, 024, 027 and 033, so 1 useful line in 5",
   "measured": "not yet measured"
+ },
+ {
+  "id": "E38",
+  "date": "2026-11-24",
+  "commits": [
+   "3f28732"
+  ],
+  "at": "2026-11-24T11:00:00+01:00",
+  "title": "smedverk device-check: run a product's phone-check script over the cable",
+  "stages": [],
+  "kind": "workflow",
+  "expected": "removes the hand check for criteria a script can decide (sindri has one script, for 006); free, only on request",
+  "measured": "ran on the real tablet 2026-11-24 (twice): installs, runs the script, takes screenshots, logs a failure, phone cleaned up. The 006 script fails before any check: it taps `Download` but the app now opens on the SD card (036), so the script needs updating. Still to count: device-check outcomes, and how many specs get a script"
  }
 ]
