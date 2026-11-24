@@ -129,6 +129,38 @@ def change_effects(rs: list[dict], changes: list[dict]) -> list[dict]:
     return out
 
 
+def _marker_layout(marks: list[tuple[float, str, str]], T: int, H: int, B: int, W: int) -> tuple[str, int, int]:
+    """Dashed lines and non-overlapping E-labels for efficiency changes.
+
+    Changes that fall at the same x share one label ("E07 +5"; the tooltip lists all). Labels go on the first
+    row where they do not touch the previous label of that row; the top margin T and the height H grow by the rows used.
+    A label that would run past the right edge W goes to the left of its line. Returns (svg, T, H)."""
+    groups: dict[float, list[tuple[str, str]]] = {}
+    for mx, cid, t in marks:
+        groups.setdefault(round(mx, 1), []).append((cid, t))
+    rows_end: list[float] = []
+    placed = []
+    for mx, lst in sorted(groups.items()):
+        label = lst[0][0] if len(lst) == 1 else f"{lst[0][0]} +{len(lst) - 1}"
+        w = len(label) * 6.2 + 4
+        left_side = mx + 2 + w > W
+        start, end = (mx - 2 - w, mx - 2) if left_side else (mx + 2, mx + 2 + w)
+        r = next((i for i, e in enumerate(rows_end) if e <= start), None)
+        if r is None:
+            rows_end.append(0.0)
+            r = len(rows_end) - 1
+        rows_end[r] = end
+        placed.append((mx, lst, label, r, left_side))
+    need = 12 + 10 * max(len(rows_end), 1)
+    extra = max(0, need - T)
+    T, H = T + extra, H + extra
+    svg = "".join(
+        f'<line class="chg" x1="{mx:.1f}" x2="{mx:.1f}" y1="{T}" y2="{H - B}"><title>{html.escape("; ".join(c + ": " + t for c, t in lst))}</title></line>'
+        f'<text class="axis" x="{mx - 2 if ls else mx + 2:.1f}" y="{T - 6 - 10 * r}"{" text-anchor=\"end\"" if ls else ""}>{html.escape(label)}</text>' for mx, lst, label, r, ls in placed)
+    return svg, T, H
+
+
+
 def stage_chart(stage: str, rs: list[dict], changes: list[dict]) -> str:
     """Cost per pipeline run, in run order, with a dashed marker where each change for this stage was committed."""
     pts = sorted((r for r in rs if r["stage"] == stage), key=lambda r: r["when"])
@@ -138,9 +170,6 @@ def stage_chart(stage: str, rs: list[dict], changes: list[dict]) -> str:
     top = max(max(r["cost"] for r in pts), 0.5) * 1.1
     n = len(pts)
     x = lambda i: L + (W - L - R) * (i / max(n - 1, 1) if n > 1 else 0.5)
-    y = lambda v: T + (H - T - B) * (1 - v / top)
-    g = [f'<line class="grid" x1="{L}" x2="{W - R}" y1="{y(v):.1f}" y2="{y(v):.1f}"/><text class="axis" x="{L - 6}" y="{y(v) + 4:.1f}" text-anchor="end">${v:.0f}</text>'
-         for v in range(0, int(top) + 1, max(1, int(top // 4)))]
     marks = []
     for c in changes:
         if stage in c.get("stages", []) and c.get("at"):
@@ -148,8 +177,10 @@ def stage_chart(stage: str, rs: list[dict], changes: list[dict]) -> str:
             if 0 < k < n or k == n:
                 mx = x(k - 0.5) if 0 < k <= n else L
                 marks.append((mx, c["id"], c["title"]))
-    ml = "".join(f'<line class="chg" x1="{mx:.1f}" x2="{mx:.1f}" y1="{T}" y2="{H - B}"><title>{html.escape(cid + ": " + t)}</title></line>'
-                 f'<text class="axis" x="{mx + 2:.1f}" y="{T - 6 - 9 * (j % 2)}" >{cid}</text>' for j, (mx, cid, t) in enumerate(marks))
+    ml, T, H = _marker_layout(marks, T, H, B, W)
+    y = lambda v: T + (H - T - B) * (1 - v / top)
+    g = [f'<line class="grid" x1="{L}" x2="{W - R}" y1="{y(v):.1f}" y2="{y(v):.1f}"/><text class="axis" x="{L - 6}" y="{y(v) + 4:.1f}" text-anchor="end">${v:.0f}</text>'
+         for v in range(0, int(top) + 1, max(1, int(top // 4)))]
     line = " ".join(f"{x(i):.1f},{y(r['cost']):.1f}" for i, r in enumerate(pts))
     dots = "".join(f'<circle class="pt{" fail" if not r["pass"] else ""}" cx="{x(i):.1f}" cy="{y(r["cost"]):.1f}" r="4"><title>{html.escape(r["when"] + " " + r["spec"])} · ${r["cost"]:.2f} · {r["revisions"]} rev</title></circle>'
                    for i, r in enumerate(pts))
@@ -213,17 +244,16 @@ def spec_cost_chart(specs: list[dict], changes: list[dict]) -> str:
     top = max(r["cost"] for r in specs) * 1.1
     n = len(specs)
     x = lambda i: L + (W - L - R) * (i / max(n - 1, 1) if n > 1 else 0.5)
+    firsts = [r["first"][:16].replace("T", " ") for r in specs]
+    mlist = []
+    for c in (c for c in changes if c.get("at")):
+        k = sum(1 for f in firsts if f < _local(c["at"]))
+        if 0 < k < n:
+            mlist.append((x(k - 0.5), c["id"], c["title"]))
+    marks, T, H = _marker_layout(mlist, T, H, B, W)
     y = lambda v: T + (H - T - B) * (1 - v / top)
     grid = "".join(f'<line class="grid" x1="{L}" x2="{W - R}" y1="{y(v):.1f}" y2="{y(v):.1f}"/><text class="axis" x="{L - 6}" y="{y(v) + 4:.1f}" text-anchor="end">${v:.0f}</text>'
                    for v in range(0, int(top) + 1, max(1, int(top // 4))))
-    firsts = [r["first"][:16].replace("T", " ") for r in specs]
-    marks = ""
-    for j, c in enumerate(c for c in changes if c.get("at")):
-        k = sum(1 for f in firsts if f < _local(c["at"]))
-        if 0 < k < n:
-            mx = x(k - 0.5)
-            marks += (f'<line class="chg" x1="{mx:.1f}" x2="{mx:.1f}" y1="{T}" y2="{H - B}"><title>{html.escape(c["id"] + ": " + c["title"])}</title></line>'
-                      f'<text class="axis" x="{mx + 2:.1f}" y="{T - 6 - 9 * (j % 2)}">{c["id"]}</text>')
     line = " ".join(f"{x(i):.1f},{y(r['cost']):.1f}" for i, r in enumerate(specs))
     dots = "".join(f'<circle class="pt" cx="{x(i):.1f}" cy="{y(r["cost"]):.1f}" r="4"><title>{html.escape(r["product"] + " " + r["spec"])} · ${r["cost"]:.2f} · {r["criteria"]} criteria</title></circle>'
                    for i, r in enumerate(specs))
