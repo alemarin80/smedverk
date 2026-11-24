@@ -9,7 +9,7 @@ def _labels(svg):
 
 def test_changes_at_the_same_x_share_one_label():
     svg, T, H = _marker_layout([(100.0, "E07", "a"), (100.0, "E08", "b"), (100.0, "E09", "c")], 22, 190, 26, 640)
-    assert [l[3] for l in _labels(svg)] == ["E07 +2"]
+    assert [l[3] for l in _labels(svg)] == ["E07 E08 E09"]
     assert "E07: a; E08: b; E09: c" in svg
 
 

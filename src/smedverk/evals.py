@@ -132,7 +132,7 @@ def change_effects(rs: list[dict], changes: list[dict]) -> list[dict]:
 def _marker_layout(marks: list[tuple[float, str, str]], T: int, H: int, B: int, W: int) -> tuple[str, int, int]:
     """Dashed lines and non-overlapping E-labels for efficiency changes.
 
-    Changes that fall at the same x share one label ("E07 +5"; the tooltip lists all). Labels go on the first
+    Changes that fall at the same x share one label that lists every id ("E07 E08 E09"; the tooltip adds the titles). Labels go on the first
     row where they do not touch the previous label of that row; the top margin T and the height H grow by the rows used.
     A label that would run past the right edge W goes to the left of its line. Returns (svg, T, H)."""
     groups: dict[float, list[tuple[str, str]]] = {}
@@ -141,7 +141,7 @@ def _marker_layout(marks: list[tuple[float, str, str]], T: int, H: int, B: int, 
     rows_end: list[float] = []
     placed = []
     for mx, lst in sorted(groups.items()):
-        label = lst[0][0] if len(lst) == 1 else f"{lst[0][0]} +{len(lst) - 1}"
+        label = " ".join(cid for cid, _ in lst)
         w = len(label) * 6.2 + 4
         left_side = mx + 2 + w > W
         start, end = (mx - 2 - w, mx - 2) if left_side else (mx + 2, mx + 2 + w)
