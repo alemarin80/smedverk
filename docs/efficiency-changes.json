@@ -230,7 +230,7 @@
   "stages": [],
   "kind": "workflow",
   "expected": "saves a human stop per bad test; about $0.4 per fix",
-  "measured": "not yet measured"
+  "measured": "sindri 2026-11-24: fix round ran in 11 run logs; 18 test retry runs cost $0.25 on average ($0.05-0.37), against about $0.4 expected. 7 of the 11 runs ended DONE, 4 stopped at code (034 and 036 finished later). Not checked: whether a fix weakened a test."
  },
  {
   "id": "E18",
@@ -499,6 +499,22 @@
    "code"
   ],
   "expected": "after a failed phone check with a small, understood cause, fix by hand and run `smedverk fix` instead of `amend` (a new spec, tests and code run, about $1.5 or more); sindri 022 did it by hand (62223d8) at $0 agent cost; pays off each time the cause is small",
+  "measured": "not yet measured"
+ },
+ {
+  "id": "E37",
+  "date": "2026-11-23",
+  "commits": [
+   "0e491c5"
+  ],
+  "at": "2026-11-23T09:00:00+01:00",
+  "title": "Preflight: name older specs with locked tests that a new spec mentions without an Amends line",
+  "stages": [
+   "spec",
+   "test",
+   "code"
+  ],
+  "expected": "warn before the paid stages when a spec names older specs with locked tests and no Amends line; sindri 034 stopped at code on 032's locked dialog tests and the run was paid again (whole run about $2.8); on the real 034 draft it names 032 but also 020, 024, 027 and 033, so 1 useful line in 5",
   "measured": "not yet measured"
  }
 ]
