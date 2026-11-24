@@ -230,7 +230,7 @@
   "stages": [],
   "kind": "workflow",
   "expected": "saves a human stop per bad test; about $0.4 per fix",
-  "measured": "sindri 2026-11-24: fix round ran in 11 run logs; 18 test retry runs cost $0.25 on average ($0.05-0.37), against about $0.4 expected. 7 of the 11 runs ended DONE, 4 stopped at code (034 and 036 finished later). Not checked: whether a fix weakened a test."
+  "measured": "sindri 2026-11-24: fix round ran in 11 run logs; 18 test retry runs cost $0.25 on average ($0.05-0.37), against about $0.4 expected. 7 of the 11 runs ended DONE, 4 stopped at code (034 and 036 finished later). Gemini, sindri 041 (2026-11-24): the fix round ran once (22 turns, $0.16) and removed the folder from one rename test, so a fix can weaken a test; a second bad test (a swapped map in `ac7_tagsFollowRenamedVideoAndFolder`) needed a hand fix with `smedverk fix` because the one fix round per run was spent."
  },
  {
   "id": "E18",
@@ -529,5 +529,17 @@
   "kind": "workflow",
   "expected": "removes the hand check for criteria a script can decide (sindri has one script, for 006); free, only on request",
   "measured": "ran on the real tablet 2026-11-24 (twice): installs, runs the script, takes screenshots, logs a failure, phone cleaned up. The 006 script fails before any check: it taps `Download` but the app now opens on the SD card (036), so the script needs updating. Still to count: device-check outcomes, and how many specs get a script"
+ },
+ {
+  "id": "E39",
+  "date": "2026-11-15",
+  "commits": [
+   "f8ecedc"
+  ],
+  "at": "2026-11-15T22:43:32+01:00",
+  "title": "Gemini backend: a model named gemini-* runs a stage on the Gemini API with our own agent loop",
+  "stages": [],
+  "expected": "a way to move stages off the Claude quota onto a cheaper model (gemini-3.8-flash: $0.75 in, $3.75 out per million tokens)",
+  "measured": "**First full spec on Gemini, sindri 041 (batch rename, 9 criteria, 4 amends), 2026-11-24: $5.86 in total, $5.32 of it real Gemini dollars (spec $0.83, tests $1.67, code $2.82) plus $0.53 for the Sonnet spec reviewer.** Tests and code cost $4.49 on Gemini against $1.20-2.84 per spec on Sonnet (E26, E35); the spec stage $1.36 against $0.69 on average on Sonnet (E06). Not a fair comparison: one spec, bigger than the median, and $1.81 (31% of the total) went on four code attempts cut off by the project's monthly spending cap (429 error_api after 36 to 58 turns; two more attempts ran 0 turns). Without them the tests and code cost $2.68. Test stage: one run hit the 120-turn limit ($0.73), the retry took 68 turns ($0.79) and the fix round 22 turns ($0.16), against a Sonnet median of 20 turns and $0.43 at low effort. The three code runs that finished took 37-48 turns and $0.23-0.45 (Sonnet median 23 turns, $0.31). Quality not judged by hand: all 70 spec tests and the whole suite (1645) pass; the phone check is open"
  }
 ]
