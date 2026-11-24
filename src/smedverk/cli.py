@@ -121,7 +121,7 @@ def main() -> None:
     co = sub.add_parser("cost"); co.add_argument("spec", nargs="?"); co.add_argument("--outliers", action="store_true", help="list stage runs with far more turns than the median of their stage")
     k = sub.add_parser("code"); k.add_argument("spec")
     k.add_argument("--model", default=CODE_MODEL); k.add_argument("--review-model", default=REVIEW_MODEL)
-    k.add_argument("--review", action=argparse.BooleanOptionalAction, default=None, help="force the reviewer on/off (default: off; the free checks are the gate)")
+    k.add_argument("--review", action=argparse.BooleanOptionalAction, default=None, help="force the reviewer on/off (default: on for specs with more than 5 criteria, off for smaller ones)")
     c = sub.add_parser("check-tests"); c.add_argument("spec")
     ap = sub.add_parser("approve-tests"); ap.add_argument("spec")
     dc = sub.add_parser("device-check"); dc.add_argument("spec"); dc.add_argument("--no-install", action="store_true")

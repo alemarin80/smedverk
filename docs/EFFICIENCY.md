@@ -110,11 +110,22 @@ Cost summed per spec and stage from `sindri/.smedverk/runs/*.json`, retries incl
 
 The phone checks (criteria marked `[manual]`) are not run by smedverk. It only requires a checklist file per spec and installs and starts the app (`device.py`). The tapping by adb is done by the sindri session, from `checklists/` and `scripts/phone-check-folders.sh`. The device-check lane (E38) runs a product's phone-check script when one exists.
 
+## Lessons from building Sindri
+Moved here from the old `docs/FACTORY.md`.
+
+- **Sonnet vs Opus on the same spec (005, create folder), up to the point both stopped:** the tests stage cost $3.60 on Opus and $1.60 on Sonnet; the whole run $5.69 vs $3.49. Sonnet was about 40% cheaper and needed one extra review round on the tests. Every stage now runs on Sonnet by default (`pipeline.py`).
+- **Cost is dominated by the expensive stages, not the number of stages.** Switching the test and coder stages to Sonnet saved more than any other change. A long chat session was a bigger quota consumer than the factory itself.
+- **Locking tests works, and it also gets in the way.** Spec 005 changed a rule locked by spec 002 (long-pressing a folder). Both coders stopped with `BLOCKED` instead of cheating. The fix is `Amends:` (see HOW-IT-WORKS).
+- **Reviewers always find something.** After a "pass", a re-review produces new minor remarks forever. So after a pass, one extra run applies the minor remarks, the free checks run again, and there is no second review. The small remarks can matter: a note that the breadcrumb was too wide came true on the phone.
+- **Long runs need safety.** The first test run hit a time limit and left a half-finished stage with no review. Runs are now resumable, show their status and notify when done.
+- **Humans stay where intent lives:** the Goal and Out of scope, the spec approval, and anything that changes locked rules.
+- **Honest limits.** Specs 001 and 002 were not built by the factory, and one paste-bar layout bug was fixed by hand.
+
 ## Visuals
 
 ![Bar chart: average cost of tests and code per spec for five groups of sindri specs](img/cost-per-spec.svg)
 
-![Stacked bars: the 38 efficiency changes by target stage, 11 with a measured effect and 27 not yet](img/changes-measured.svg)
+Of the 38 changes in the table, 11 have a measured result of their own (E23 and E31 are inconclusive); 27 have only an expected one (E05 points to the next row). The count comes from the `measured` field of `docs/efficiency-changes.json`: a row counts as measured when that text does not start with "not yet".
 
 ![Bar chart: tests 43 percent of the cost, code 33 percent, spec 24 percent](img/money.svg)
 
