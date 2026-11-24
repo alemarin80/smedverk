@@ -56,6 +56,9 @@ class Config:
     activity: str = ".MainActivity"
     firebase_app: str = ""                   # Firebase App Distribution: app id from the Firebase console (smedverk distribute); empty = off
     firebase_groups: str = ""                # tester group aliases, comma separated
+    # [device]
+    device_check: str = ""                   # smedverk device-check: script per spec, `{num}` = spec number, e.g. "scripts/phone-check-{num}-*.sh"; empty = off
+    device_timeout: int = 1800               # seconds the check script may run
 
     def effort_for(self, stage: str, retry: bool = False) -> str:
         table = dict(self.effort)
@@ -90,12 +93,13 @@ def load(product: Path) -> Config:
         return Config()
     data = tomllib.loads(f.read_text())
     flat: dict = {}
-    for section in ("product", "tests", "code", "install"):
+    for section in ("product", "tests", "code", "install", "device"):
         flat.update(data.get(section, {}))
     if "effort" in data:
         flat["effort"] = tuple((dict(Config.effort) | dict(data["effort"])).items())
     renames = {"description": "description", "run": "tests_run", "dir": "tests_dir", "root": "tests_root",
-               "glob": "tests_glob", "results": "tests_results", "writable": "code_writable"}
+               "glob": "tests_glob", "results": "tests_results", "writable": "code_writable",
+               "check": "device_check", "timeout": "device_timeout"}
     out: dict = {}
     for k, v in flat.items():
         k = renames.get(k, k)

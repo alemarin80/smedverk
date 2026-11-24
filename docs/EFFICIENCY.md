@@ -67,7 +67,6 @@ Rule: one change per commit, one row per change, so each row can be measured alo
 ## Planned (not done yet)
 | Change | Expected |
 |---|---|
-| Device-check lane: run a product's phone checks over the cable (install, run the checklist script, screenshots) and log pass or fail per `[manual]` criterion | removes the hand check for criteria a script can decide; look and feel stay manual |
 | Narrower file reading per stage | weaker than first thought, see the analysis below; only worth it for the test stage |
 
 ## Analysis: why code stages were blocked (sindri, 2026-11-19)
@@ -108,7 +107,7 @@ All three first test stages at medium ended with a code stage that reported `BLO
 ### Update 2026-11-24: where the money goes (37 sindri specs), and the phone checks
 Cost summed per spec and stage from `sindri/.smedverk/runs/*.json`, retries included: 37 specs, $109.75 in total. Spec and spec review 24%, tests and test review 43%, code and code review 33%. Tests are the largest share, so the test stage stays the place to look for savings (E35 tried a higher effort and did not help). Specs 001 to 022 average $3.90 and specs 023 onward $1.87, but the logs hold no spec-agent cost for 023 onward, so the two groups are not like for like. Spec 038 is a recent example of E17 at work: the coder was blocked by a locked test, the test agent fixed it for $0.29 and the whole spec cost $3.07. The page with the flow and these charts is built from the same logs.
 
-The phone checks (criteria marked `[manual]`) are not run by smedverk. It only requires a checklist file per spec and installs and starts the app (`device.py`). The tapping by adb is done by the sindri session, from `checklists/` and `scripts/phone-check-folders.sh`. Not built: a device-check lane in smedverk (see Planned).
+The phone checks (criteria marked `[manual]`) are not run by smedverk. It only requires a checklist file per spec and installs and starts the app (`device.py`). The tapping by adb is done by the sindri session, from `checklists/` and `scripts/phone-check-folders.sh`. The device-check lane (E38) runs a product's phone-check script when one exists.
 
 ## Visuals
 `smedverk eval dashboard` now covers every product next to the factory and writes `~/.config/smedverk/dashboard.html` (first section "All specs": total cost per spec over time with a marker per change, a table per spec with cost by stage, turns, criteria and human stops). Human stops come from `runs/outcomes.jsonl`, which every run now appends to (logged from 2026-11-11 on; older specs show `-`). `smedverk eval dashboard` draws cost per run for the spec, tests and code stages, with a dashed marker (E-id) where each change was committed, plus a before/after average per change. It reads `docs/efficiency-changes.json`, the machine form of the table above; a test fails if the two list different IDs. To add a change: add the row here, add the same ID to the JSON (`stages` uses pipeline names `spec`, `tests`, `code`; `at` is the commit time). Before/after averages are rough: changes overlap in time and early runs include comparison runs.

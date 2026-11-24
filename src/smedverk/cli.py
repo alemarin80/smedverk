@@ -11,6 +11,7 @@
   smedverk tests specs/001-...md  test agent -> checks + test run -> reviewer -> revise (<=2) -> your approval
   smedverk check-tests specs/001-...md   traceability checks + run the spec's tests (free)
   smedverk approve-tests specs/001-...md YOU run this: locks the tests; CI rejects any later change
+  smedverk device-check specs/006-...md   installs the newest APK, runs the product's phone-check script over the cable, logs pass/fail (free; needs [device] check in smedverk.toml)
   smedverk fix specs/001-...md "why"   after editing code/tests/spec by hand (small, understood cause): re-locks the tests and logs the reason (no agent cost)
   smedverk run specs/001-...md    the whole line: spec -> your OK -> tests (auto-lock) -> code -> commit on its own branch
                                   (--no-commit to skip; --pr also pushes and opens a PR); stops only where a human is needed
@@ -123,6 +124,7 @@ def main() -> None:
     k.add_argument("--review", action=argparse.BooleanOptionalAction, default=None, help="force the reviewer on/off (default: off; the free checks are the gate)")
     c = sub.add_parser("check-tests"); c.add_argument("spec")
     ap = sub.add_parser("approve-tests"); ap.add_argument("spec")
+    dc = sub.add_parser("device-check"); dc.add_argument("spec"); dc.add_argument("--no-install", action="store_true")
     fx = sub.add_parser("fix"); fx.add_argument("spec"); fx.add_argument("reason")
     a = p.parse_args()
     if a.cmd in ("tests", "code") and sys.stdin.isatty() and not os.environ.get("SMEDVERK_YES"):
@@ -342,6 +344,24 @@ def main() -> None:
         if errs := check(path, REPO / test_dir(spec_num(path))):
             sys.exit("Not approvable:\n" + "\n".join(errs))
         print(f"locked: {write_lock(path, REPO / test_dir(spec_num(path))).relative_to(REPO)}  (commit it)")
+
+    elif a.cmd == "device-check":
+        from .devicecheck import device_check
+        r = device_check(_path(a.spec), no_install=a.no_install)
+        if r["status"] == "no-script":
+            print(f"No phone-check script for this spec. Do the manual checklist: {r['checklist']}")
+        elif r["status"] == "no-phone":
+            print(f"No phone found. Unlock it and plug it in (USB debugging on), then run this again. Script: {r['script']}")
+        else:
+            print(f"phone: {r['install']}\nscript: {r['script']}")
+            for line in r["passed"]:
+                print(f"  PASS  {line}")
+            for line in r["failed"]:
+                print(f"  FAIL  {line}")
+            print(f"{len(r['passed'])} passed, {len(r['failed'])} failed. Screenshots and output: {r['dir']}")
+            print("[manual] criteria are not ticked off: read the result and the screenshots yourself.")
+            if not r["ok"]:
+                sys.exit(1)
 
     elif a.cmd == "fix":
         from .fix import hand_fix
