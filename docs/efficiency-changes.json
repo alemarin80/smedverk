@@ -178,7 +178,7 @@
    "code"
   ],
   "expected": "fewer turns in the two most expensive stages",
-  "measured": "not yet measured"
+  "measured": "inconclusive, sindri 043-046 (2026-11-29, Sonnet): 4 first test stages took 16-27 turns (median 19.5) with 0-7 Edits; 5 code stages took 12-41 turns (median 34) with 0-14 Edits. Baseline: about 35 turns per test run and 28 per code run. Many later changes and 4 other specs, so no effect can be assigned to this change"
  },
  {
   "id": "E14",
@@ -230,7 +230,7 @@
   "stages": [],
   "kind": "workflow",
   "expected": "saves a human stop per bad test; about $0.4 per fix",
-  "measured": "sindri 2026-11-24: fix round ran in 11 run logs; 18 test retry runs cost $0.25 on average ($0.05-0.37), against about $0.4 expected. 7 of the 11 runs ended DONE, 4 stopped at code (034 and 036 finished later). Gemini, sindri 041 (2026-11-24): the fix round ran once (22 turns, $0.16) and removed the folder from one rename test, so a fix can weaken a test; a second bad test (a swapped map in `ac7_tagsFollowRenamedVideoAndFolder`) needed a hand fix with `smedverk fix` because the one fix round per run was spent."
+  "measured": "sindri 2026-11-24: fix round ran in 11 run logs; 18 test retry runs cost $0.25 on average ($0.05-0.37), against about $0.4 expected. 7 of the 11 runs ended DONE, 4 stopped at code (034 and 036 finished later). Gemini, sindri 041 (2026-11-24): the fix round ran once (22 turns, $0.16) and removed the folder from one rename test, so a fix can weaken a test; a second bad test (a swapped map in `ac7_tagsFollowRenamedVideoAndFolder`) needed a hand fix with `smedverk fix` because the one fix round per run was spent. sindri 043-046 (2026-11-29, Sonnet): the fix round ran once (043, 13 turns, $0.32), the run ended DONE; the logged diff changes window width and folder name lengths, no assertion line."
  },
  {
   "id": "E18",
@@ -256,7 +256,7 @@
   "stages": [],
   "kind": "workflow",
   "expected": "no lost tests per amend",
-  "measured": "not yet measured"
+  "measured": "sindri 043-046 (2026-11-29, Sonnet): 7 filtered `Amends:` lines (043, 044, 046) removed the 7 named old tests, one each, and no code stage stopped on an old test"
  },
  {
   "id": "E20",
@@ -354,7 +354,7 @@
    "test"
   ],
   "expected": "fewer exploratory reads in the test stage",
-  "measured": "10 specs (023-031, 013; 2026-11-19 to 11-22): test stage at low effort median 20 turns and $0.43 (older 22-28 turns); 7 of 10 needed a test-fix retry after the code stage met an unsatisfiable test (retries $0.05-0.36 each). Read counts not compared"
+  "measured": "10 specs (023-031, 013; 2026-11-19 to 11-22): test stage at low effort median 20 turns and $0.43 (older 22-28 turns); 7 of 10 needed a test-fix retry after the code stage met an unsatisfiable test (retries $0.05-0.36 each). Read counts not compared. sindri 043-046 (2026-11-29, Sonnet): 4 first test stages, median 19.5 turns and $0.53, 5-9 reads each, 1 test-fix retry in 4."
  },
  {
   "id": "E27",
@@ -441,7 +441,7 @@
    "code"
   ],
   "expected": "caps retry loops on one unsatisfiable locked test (sindri 015: 9 runs of one test, 112 turns, $2.17)",
-  "measured": "not yet measured"
+  "measured": "not yet measured. Not fired in sindri 043-046 (2026-11-29, Sonnet): 5 code stages, same filter at most 3 runs."
  },
  {
   "id": "E33",
@@ -470,7 +470,7 @@
    "code"
   ],
   "expected": "stops runaway code stages that vary the filter (sindri 026: 53 turns, 029: 68 turns / $1.51); 50 of 54 code stages ran tests at most 5 times; small saving, about $1-2 over 54 stages",
-  "measured": "not yet measured"
+  "measured": "sindri 043-046 (2026-11-29, Sonnet): fired once in 5 code stages (045: `dev.sindri.spec045.*` and `dev.sindri.*` refused after 6 runs). The coder did not report `BLOCKED`: it ended with success and said its last edit was not re-run. The gate then passed, so no test-fix retry was paid. No saving can be shown (stage $0.58)"
  },
  {
   "id": "E35",
@@ -540,6 +540,6 @@
   "title": "Gemini backend: a model named gemini-* runs a stage on the Gemini API with our own agent loop",
   "stages": [],
   "expected": "a way to move stages off the Claude quota onto a cheaper model (gemini-3.8-flash: $0.75 in, $3.75 out per million tokens)",
-  "measured": "**First full spec on Gemini, sindri 041 (batch rename, 9 criteria, 4 amends), 2026-11-24: $5.86 in total, $5.32 of it real Gemini dollars (spec $0.83, tests $1.67, code $2.82) plus $0.53 for the Sonnet spec reviewer.** Tests and code cost $4.49 on Gemini against $1.20-2.84 per spec on Sonnet (E26, E35); the spec stage $1.36 against $0.69 on average on Sonnet (E06). Not a fair comparison: one spec, bigger than the median, and $1.81 (31% of the total) went on four code attempts cut off by the project's monthly spending cap (429 error_api after 36 to 58 turns; two more attempts ran 0 turns). Without them the tests and code cost $2.68. Test stage: one run hit the 120-turn limit ($0.73), the retry took 68 turns ($0.79) and the fix round 22 turns ($0.16), against a Sonnet median of 20 turns and $0.43 at low effort. The three code runs that finished took 37-48 turns and $0.23-0.45 (Sonnet median 23 turns, $0.31). Quality not judged by hand: all 70 spec tests and the whole suite (1645) pass; the phone check is open"
+  "measured": "**First full spec on Gemini, sindri 041 (batch rename, 9 criteria, 4 amends), 2026-11-24: $5.86 in total, $5.32 of it real Gemini dollars (spec $0.83, tests $1.67, code $2.82) plus $0.53 for the Sonnet spec reviewer.** Tests and code cost $4.49 on Gemini against $1.20-2.84 per spec on Sonnet (E26, E35); the spec stage $1.36 against $0.69 on average on Sonnet (E06). Not a fair comparison: one spec, bigger than the median, and $1.81 (31% of the total) went on four code attempts cut off by the project's monthly spending cap (429 error_api after 36 to 58 turns; two more attempts ran 0 turns). Without them the tests and code cost $2.68. Test stage: one run hit the 120-turn limit ($0.73), the retry took 68 turns ($0.79) and the fix round 22 turns ($0.16), against a Sonnet median of 20 turns and $0.43 at low effort. The three code runs that finished took 37-48 turns and $0.23-0.45 (Sonnet median 23 turns, $0.31). Quality not judged by hand: all 70 spec tests and the whole suite (1645) pass; the phone check passed on 2026-11-25"
  }
 ]
