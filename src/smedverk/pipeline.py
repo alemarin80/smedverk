@@ -341,7 +341,8 @@ def _blocked(rec: dict) -> str | None:
     """The coder's own `BLOCKED: ...` last line: a test it cannot satisfy honestly. Never 'fixed' by retrying."""
     for line in reversed((rec.get("result_text") or "").strip().splitlines()):
         if line.strip().startswith("BLOCKED:"):
-            return line.strip()
+            reason = line.strip().removeprefix("BLOCKED:").strip(" .`*").lower()
+            return None if reason in ("", "none", "no", "n/a", "nothing") else line.strip()
         if line.strip():
             break
     return None

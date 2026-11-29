@@ -111,6 +111,14 @@ def test_blocked_marker_only_counts_on_last_line():
     assert _blocked({"result_text": ""}) is None
 
 
+def test_blocked_line_that_names_nothing_does_not_block():
+    from smedverk.pipeline import _blocked
+    for reason in ("", " none", " None.", " no", " N/A", " nothing", " `none`", " **None**"):
+        assert _blocked({"result_text": f"done\nBLOCKED:{reason}"}) is None, reason
+    real = "BLOCKED: none_of_the_rows_ac2: contradicts AC-4"
+    assert _blocked({"result_text": real}) == real
+
+
 def test_cost_per_spec_and_estimate(tmp_path, monkeypatch):
     import json
     import smedverk.runner as runner

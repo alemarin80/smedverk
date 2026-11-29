@@ -16,6 +16,6 @@ Every tool call costs a full turn, and each turn re-reads everything seen so far
 ## Done means
 Run `run_tests` with filter `{PKG}.specNNN.*` until it all passes, then once with `{PKG}.*` to prove nothing else broke. No `TODO("spec` may remain in `app/src/main/`.
 
-If a locked test cannot be satisfied (it contradicts the spec, another test, or Android), do not work around it and do not weaken the product to fit it. Stop and make the last line of your summary `BLOCKED: <test name>: <why>`.
+If a locked test cannot be satisfied (it contradicts the spec, another test, or Android), do not work around it and do not weaken the product to fit it. Stop and make the last line of your summary `BLOCKED: <test name>: <why>`. If no test blocks you, write no `BLOCKED` line at all (not `BLOCKED: none`).
 
 You may write only under `app/src/main/`, plus `app/build.gradle.kts` and `gradle/libs.versions.toml`. Finish with a short summary: files created or changed, dependencies or permissions added, anything not covered by a test that you implemented, and any spec/test disagreement.
