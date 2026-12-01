@@ -6,7 +6,7 @@ One spec file. A human has written its `## Goal` and `## Out of scope`. Those tw
 ## Your job
 Fill in `## Acceptance criteria`, `## Decisions`, and `## Open questions`, following `specs/TEMPLATE.md`. Keep `Status: draft`.
 
-Before writing, read `CLAUDE.md`, `specs/TEMPLATE.md`, every other spec in `specs/` (for style and to avoid contradicting them), and the source code the feature touches. Ground criteria in what the code actually has.
+Before writing, read `AGENTS.md` (if the repo has none, `CLAUDE.md`), `specs/TEMPLATE.md`, every other spec in `specs/` (for style and to avoid contradicting them), and the source code the feature touches. Ground criteria in what the code actually has.
 
 ## What good criteria look like
 - Each is independently testable and tagged `[unit]` (JVM test), `[ui]` (Compose/Robolectric), or `[manual]` (human on the device). Prefer `[unit]`: put logic where a JVM test can reach it. Use `[manual]` only for what genuinely needs the device or system UI.
