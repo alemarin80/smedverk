@@ -1,6 +1,6 @@
 # Optional: drive Smedverk from Telegram
 
-Off by default. Nothing connects anywhere until you create the config file below.
+Off by default. Nothing connects anywhere until you create the config file below. Not yet checked end to end: the listener answering `status` from a real chat.
 
 ## Turn it on (about 10 minutes)
 1. In Telegram, message **@BotFather**, send `/newbot`, choose a name. It gives you a **token**.
@@ -15,7 +15,7 @@ Off by default. Nothing connects anywhere until you create the config file below
 ## Use it
 - `build Sort order | The user can sort by name or date. | Search, filters.` starts a feature (title | goal | out of scope).
 - The bot sends a short summary and asks "yes or no" before anything is built.
-- `status` and `cost` work any time. `help` lists commands.
+- `status` and `cost` report progress and spend when the listener is free. It handles one request at a time, so these commands may not answer during a build. `help` lists commands.
 
 ## When does it pick up messages?
 - Only while `smedverk listen` is running on an awake computer with internet. It asks Telegram every 30 seconds.

@@ -1,51 +1,28 @@
-# Smedverk: a software factory
+# Smedverk
 
-AI agents that turn a feature idea into reviewed, tested code, and **measure** what that costs. You write the Goal and Out of scope; the factory writes the spec, writes and locks the tests, writes the code, checks it, and commits it. Practice product: **Sindri**, an Android file manager (its own repo, `sindri`).
+Smedverk is a Python command-line tool that builds app features with three separate AI agents. One writes a spec, which I approve. One writes tests for it. One writes the code, but it can't edit the tests, so it can't make a failing test pass by changing the test. Any repo with a `smedverk.toml` can use it; today its checks assume an Android project.
 
-New here? Read [docs/FACTORY.md](docs/FACTORY.md): what a software factory is, how this one works, and what we learned.
+I built it to develop Sindri, my Android video file manager. The [walkthrough](docs/HOW-IT-WORKS.md#an-example-spec-039) follows one Sindri feature from request to passing test.
 
-## The line
-```
-you: Goal + Out of scope
-  -> spec agent -> reviewer -> you approve the spec                  (the one human stop)
-  -> test agent -> checks + reviewer -> tests locked automatically
-  -> coder agent -> gate (tests, lint, build) -> reviewer
-  -> own git branch + commit -> installed on the phone
-```
+![You request a change and approve the spec. Inside Smedverk, three agents draft the spec, write tests, and write code. Smedverk locks the tests before coding and runs them afterward.](docs/img/flow.svg)
 
-## Use it on a product
-Smedverk works on a **product repo** (specs, code, tests). The product tells the factory how it is built in a `smedverk.toml` at its root (paths, test command, package, build gate; every setting has a default). The factory finds the product from the current folder, or from `$SMEDVERK_PRODUCT`.
-```
-cd ~/projects/smedverk && uv sync                 # once
-uv tool install --editable .                      # puts `smedverk` on your PATH
-cd ~/projects/sindri                              # the product
-smedverk new 006 "Folder copy move delete"        # you write Goal + Out of scope
-smedverk run specs/006-folder-copy-move-delete.md # the whole line (--yes approves small specs; --push pushes the branch)
-smedverk cost                                     # what each spec has cost, by stage and model
-smedverk status                                   # what a running or stopped run is doing
-```
-Other commands: `spec`, `tests`, `check-tests`, `approve-tests`, `code`, `review`, `lint`, `amend`, `install`, `listen` (optional Telegram, see `docs/TELEGRAM.md`).
+## Why separate tests from code?
 
-The product keeps its own state in `.smedverk/`: `locks/` (approved tests, frozen) and `runs/` (cost and run logs). Copy `scripts/pre-push.sh` and `scripts/install-hooks.sh` into a product to get the pre-push word blocker.
+Smedverk is a Python command-line tool that starts the agents and decides when their work can move to the next stage. Before starting the coding agent, it records SHA-256 fingerprints of the test files. The coding agent is not allowed to edit those files, and Smedverk checks the fingerprints before running the tests. That keeps a failing test from turning into a passing one just because the coding agent changed the check.
 
-## Authentication
-Two ways; pick one:
-1. **Claude Code login (default).** Nothing to set up. Runs count against your Claude Code plan or quota; the $ figures in the logs are API-equivalent estimates.
-2. **`ANTHROPIC_API_KEY`.** A secret key from the Anthropic Console that bills runs to that account, where you can set a spending cap. Give it as an environment variable, or save it in `~/.config/smedverk/anthropic_key` (one line, `chmod 600`). Smedverk refuses a key file that other users can read.
+A test can still be wrong. Smedverk has a separate path to repair a faulty test and record the change. Changing older locked tests through a new spec requires approval when the amendment would remove tests. See the [workflow and retry paths](docs/HOW-IT-WORKS.md#what-can-stop-a-run).
 
-The key is a password: never put it in a repo, a spec, or a chat. `.gitignore` blocks the usual file names, and build tools never see it.
+## How I checked a factory change
 
-## Develop the factory
-```
-uv run pytest        # factory tests; they never touch a real product
-```
+I tried giving the test-writing agent more reasoning effort to see if it would need fewer test repairs later. The medium-effort runs needed a test-fix retry on three of four specs. The earlier low-effort runs needed one on seven of ten. Medium also used more estimated cost per test stage in this sample, so I switched back to low for Sindri. These were small groups of different specs: enough to decide against paying more by default, not enough to show that low effort generally writes better tests.
 
-## Milestones
-- [x] M0: product skeleton and CI
-- [x] M1a: spec stage: author, lint, independent reviewer, bounded revision, human gate
-- [x] M1b: test stage: approved spec to failing tests, reviewed and locked
-- [x] M1c: coder stage: locked tests to a green build, reviewed
-- [x] M2: one command (`run`) with one human stop, resumable, branch and commit, phone install
-- [x] Split: the factory is its own repo; products configure it with `smedverk.toml`
-- [ ] M3: eval set of frozen tickets and a metrics dashboard; A/B prompts and models
-- [ ] M4: about 20 features shipped by the factory; write-up
+The [efficiency log](docs/EFFICIENCY.md#changes) records the comparison (E35), along with changes that helped, changes that didn't, and changes without a measured result. Dollar figures for Claude login runs are API-equivalent estimates, not subscription charges.
+
+## Inspect or run it
+
+- [Walk through the Sindri feature](docs/HOW-IT-WORKS.md#an-example-spec-039) without setting up the app.
+- Follow the [pipeline](src/smedverk/run.py), [lock checks](src/smedverk/testcheck.py), and [cost dashboard code](src/smedverk/evals.py).
+- Run `uv run pytest` from the factory checkout to check Smedverk itself. The tests don't call models or require the Sindri repo.
+- See the [CLI setup and reference](docs/REFERENCE.md#set-up-a-product) to configure an Android project. Building features uses model quota.
+
+Smedverk is a personal project used to build features in Sindri, not a production service. Tests on the computer don't replace checking the app on a real device. The efficiency results describe this project, not a benchmark across teams or codebases.

@@ -1,0 +1,159 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg viewBox="0 0 784 1000" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="loops-title loops-desc" id="loops-root">
+<title id="loops-title">The three loops of the factory</title>
+<desc id="loops-desc">Flowchart of three nested loops: an inner loop with agent and free checks, an outer loop of spec, build and phone check with two human stops, and a meta loop where run logs and the dashboard lead to tuning settings.</desc>
+<defs>
+      <style>#loops-root { font-family: 'Geist', system-ui, sans-serif; color: #2d3142; }
+      #loops-root .scroll { overflow-x: auto; }</style>
+<marker id="loops-arrow" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#4f5d75"/></marker>
+<marker id="loops-arrow-accent" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#bf4520"/></marker>
+<marker id="loops-arrow-link" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#2e5aa8"/></marker>
+</defs>
+<rect width="100%" height="100%" fill="#f5f5f5"/>
+
+<!-- 1. Containers (nested boxes) -->
+<!-- META LOOP container -->
+<rect x="32" y="56" width="720" height="864" rx="8" fill="#2d3142" stroke="#4f5d75" stroke-width="1" fill-opacity="0.015" stroke-opacity="0.35"/>
+<text x="48" y="78" fill="#4f5d75" font-size="8.5" font-family="'Geist Mono', ui-monospace, monospace" letter-spacing="0.14em">META LOOP · THE FACTORY IMPROVES (BY HAND TODAY)</text>
+
+<!-- OUTER LOOP container (inside Meta Loop) -->
+<rect x="72" y="100" width="640" height="548" rx="8" fill="#2d3142" stroke="#4f5d75" stroke-width="1" fill-opacity="0.02" stroke-opacity="0.45"/>
+<text x="88" y="122" fill="#4f5d75" font-size="8.5" font-family="'Geist Mono', ui-monospace, monospace" letter-spacing="0.14em">OUTER LOOP · ONE FEATURE, TWO HUMAN STOPS</text>
+
+<!-- INNER LOOP container (inside Outer Loop) -->
+<rect x="120" y="280" width="544" height="212" rx="8" fill="#2d3142" stroke="#4f5d75" stroke-width="1" fill-opacity="0.025"/>
+<text x="136" y="302" fill="#2d3142" font-size="8.5" font-family="'Geist Mono', ui-monospace, monospace" letter-spacing="0.14em">INNER LOOP · ONE STAGE, SANDBOXED</text>
+
+<!-- 2. Arrows (drawn before boxes) -->
+<!-- Outer Loop: Spec -> Stop 1 -->
+<path d="M 392,192 V 216" fill="none" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#loops-arrow)"/>
+
+<!-- Outer Loop -> Inner Loop: Stop 1 -> Agent writes -->
+<path d="M 392,264 V 320" fill="none" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#loops-arrow)"/>
+
+<!-- Inner Loop: Agent writes -> Free checks diamond -->
+<path d="M 392,368 V 400" fill="none" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#loops-arrow)"/>
+
+<!-- Inner Loop return 1: Fail: fix -->
+<path d="M 504,436 H 608 Q 616,436 616,428 V 352 Q 616,344 608,344 H 480" fill="none" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#loops-arrow)"/>
+
+<!-- Inner Loop return 2: BLOCKED: one test-fix round -->
+<path d="M 280,436 H 164 Q 156,436 156,428 V 364 Q 156,356 164,356 H 304" fill="none" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#loops-arrow)"/>
+
+<!-- Inner Loop exit: Pass -> Commit on a branch, install on phone -->
+<path d="M 392,472 V 516" fill="none" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#loops-arrow)"/>
+
+<!-- Outer Loop: Commit -> Stop 2 -->
+<path d="M 392,564 V 588" fill="none" stroke="#bf4520" stroke-width="1.2" marker-end="url(#loops-arrow-accent)"/>
+
+<!-- Outer Loop return: Stop 2 -> Spec (Bugs, new ideas) -->
+<path d="M 508,612 H 680 Q 688,612 688,604 V 176 Q 688,168 680,168 H 472" fill="none" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#loops-arrow)"/>
+
+<!-- Meta Loop: Run logs -> Dashboard -->
+<path d="M 560,728 V 768" fill="none" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#loops-arrow)"/>
+
+<!-- Outer Loop -> Run logs: every run writes a log -->
+<path d="M 480,636 V 680" fill="none" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#loops-arrow)"/>
+
+<!-- Meta Loop: Dashboard -> You tune (manual, exists today) -->
+<path d="M 448,792 H 304" fill="none" stroke="#4f5d75" stroke-width="1.2" stroke-dasharray="5,4" marker-end="url(#loops-arrow)"/>
+
+<!-- Meta Loop: Dashboard -> Factory Optimizer (future, automatic) -->
+<path d="M 520,816 V 868 Q 520,876 512,876 H 496" fill="none" stroke="#4f5d75" stroke-width="1.2" stroke-dasharray="5,4" marker-end="url(#loops-arrow)"/>
+
+<!-- Meta Loop: Factory Optimizer -> You tune (future) -->
+<path d="M 272,876 H 248 Q 240,876 240,868 V 816" fill="none" stroke="#4f5d75" stroke-width="1.2" stroke-dasharray="5,4" marker-end="url(#loops-arrow)"/>
+
+<!-- Meta Loop return: You tune -> Inner Loop (Settings) -->
+<path d="M 96,792 H 64 Q 56,792 56,784 V 340 Q 56,332 64,332 H 304" fill="none" stroke="#4f5d75" stroke-width="1.2" stroke-dasharray="5,4" marker-end="url(#loops-arrow)"/>
+
+<!-- Arrow label masks and text (drawn before boxes) -->
+<!-- Label: Fail: fix -->
+<rect x="532" y="416" width="48" height="12" rx="2" fill="#f5f5f5"/>
+<text x="556" y="425" fill="#4f5d75" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.06em">Fail: fix</text>
+
+<!-- Label: BLOCKED: one test-fix round -->
+<rect x="180" y="416" width="84" height="12" rx="2" fill="#f5f5f5"/>
+<text x="222" y="425" fill="#4f5d75" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.06em">Test-fix round</text>
+
+<!-- Label: Pass -->
+<rect x="400" y="496" width="28" height="12" rx="2" fill="#f5f5f5"/>
+<text x="414" y="505" fill="#4f5d75" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.06em">Pass</text>
+
+<!-- Label: Bugs, new ideas -->
+<rect x="536" y="148" width="88" height="12" rx="2" fill="#f5f5f5"/>
+<text x="580" y="157" fill="#4f5d75" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.06em">Bugs, new ideas</text>
+
+<!-- Label: manual (on Dashboard -> You tune) -->
+<rect x="356" y="772" width="44" height="12" rx="2" fill="#f5f5f5"/>
+<text x="378" y="781" fill="#4f5d75" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.06em">manual</text>
+
+<!-- Label: Every run -->
+<rect x="492" y="652" width="52" height="12" rx="2" fill="#f5f5f5"/>
+<text x="518" y="661" fill="#4f5d75" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.06em">Every run</text>
+
+<!-- Label: Settings -->
+<rect x="164" y="314" width="48" height="12" rx="2" fill="#f5f5f5"/>
+<text x="188" y="323" fill="#4f5d75" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.06em">Settings</text>
+
+<!-- 3. Nodes -->
+<!-- Outer Loop Node 1: Spec -->
+<rect x="312" y="144" width="160" height="48" rx="6" fill="#ffffff" stroke="#2d3142" stroke-width="1"/>
+<text x="392" y="167" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">Spec</text>
+<text x="392" y="181" fill="#4f5d75" font-size="8.5" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">numbered criteria</text>
+
+<!-- Outer Loop Node 2: Stop 1: you approve (ACCENT 1) -->
+<rect x="284" y="216" width="216" height="48" rx="6" fill="#bf4520" stroke="#bf4520" stroke-width="1" fill-opacity="0.08"/>
+<text x="392" y="238" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">Stop 1: you approve</text>
+<text x="392" y="252" fill="#bf4520" font-size="8.5" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">HUMAN APPROVAL</text>
+
+<!-- Inner Loop Node 1: Agent writes -->
+<rect x="304" y="320" width="176" height="48" rx="6" fill="#ffffff" stroke="#2d3142" stroke-width="1"/>
+<text x="392" y="342" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">Agent writes</text>
+<text x="392" y="356" fill="#4f5d75" font-size="8.5" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">tests or code</text>
+
+<!-- Inner Loop Node 2: Free checks diamond -->
+<polygon points="392,400 504,436 392,472 280,436" fill="#ffffff" stroke="#2d3142" stroke-width="1"/>
+<text x="392" y="432" fill="#2d3142" font-size="11" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">Free checks:</text>
+<text x="392" y="446" fill="#4f5d75" font-size="8.5" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">locked tests, lint, build</text>
+
+<!-- Outer Loop Node 3: Commit on a branch, install on phone -->
+<rect x="272" y="516" width="240" height="48" rx="6" fill="#ffffff" stroke="#2d3142" stroke-width="1"/>
+<text x="392" y="538" fill="#2d3142" font-size="11" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">Commit on a branch,</text>
+<text x="392" y="552" fill="#4f5d75" font-size="8.5" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">install on phone</text>
+
+<!-- Outer Loop Node 4: Stop 2: you try it on the phone (ACCENT 2) -->
+<rect x="276" y="588" width="232" height="48" rx="6" fill="#bf4520" stroke="#bf4520" stroke-width="1" fill-opacity="0.08"/>
+<text x="392" y="610" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">Stop 2: you try it</text>
+<text x="392" y="624" fill="#bf4520" font-size="8.5" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">on the phone</text>
+
+<!-- Meta Loop Node 1: Run logs: cost, turns, retries -->
+<rect x="448" y="680" width="224" height="48" rx="6" fill="#ffffff" stroke="#2d3142" stroke-width="1"/>
+<text x="560" y="702" fill="#2d3142" font-size="11" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">Run logs:</text>
+<text x="560" y="716" fill="#4f5d75" font-size="8.5" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">cost, turns, retries</text>
+
+<!-- Meta Loop Node 2: Dashboard + EFFICIENCY.md -->
+<rect x="448" y="768" width="224" height="48" rx="6" fill="#ffffff" stroke="#2d3142" stroke-width="1"/>
+<text x="560" y="790" fill="#2d3142" font-size="11" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">Dashboard +</text>
+<text x="560" y="804" fill="#4f5d75" font-size="8.5" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">EFFICIENCY.md</text>
+
+<!-- Meta Loop Node 3: You tune prompts, effort, models, limits (manual) -->
+<rect x="96" y="768" width="208" height="48" rx="6" fill="#ffffff" stroke="#2d3142" stroke-width="1"/>
+<text x="200" y="791" fill="#2d3142" font-size="10.5" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">You tune prompts, effort,</text>
+<text x="200" y="805" fill="#4f5d75" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">models, limits (manual)</text>
+
+<!-- Meta Loop Node 4: Factory Optimizer (future) (dotted border, automatic) -->
+<rect x="272" y="852" width="224" height="48" rx="6" fill="#ffffff" stroke="#4f5d75" stroke-width="1" stroke-dasharray="4,3"/>
+<text x="384" y="874" fill="#2d3142" font-size="11" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">Factory Optimizer (future)</text>
+<text x="384" y="888" fill="#4f5d75" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">propose draft changes</text>
+
+<!-- 4. Legend -->
+<line x1="32" y1="948" x2="752" y2="948" stroke="#2d3142" stroke-width="0.8" stroke-opacity="0.10"/>
+<text x="32" y="968" fill="#4f5d75" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" letter-spacing="0.18em">LEGEND</text>
+<line x1="104" y1="965" x2="136" y2="965" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#loops-arrow)"/>
+<text x="144" y="968" fill="#4f5d75" font-size="9" font-family="'Geist', system-ui, sans-serif">Solid: exists today</text>
+<line x1="264" y1="965" x2="296" y2="965" stroke="#4f5d75" stroke-width="1.2" stroke-dasharray="5,4" marker-end="url(#loops-arrow)"/>
+<text x="304" y="968" fill="#4f5d75" font-size="9" font-family="'Geist', system-ui, sans-serif">Dashed: manual or future</text>
+<rect x="472" y="959" width="14" height="12" rx="2" fill="#bf4520" stroke="#bf4520" stroke-width="1" fill-opacity="0.08"/>
+<text x="494" y="968" fill="#4f5d75" font-size="9" font-family="'Geist', system-ui, sans-serif">Human stop</text>
+</svg>

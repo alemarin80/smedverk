@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 904 428" font-family="Geist, system-ui, sans-serif" role="img" aria-labelledby="retries-title retries-desc" id="final-retries-root">
+<title id="retries-title">Retries and approval</title>
+<desc id="retries-desc">Smedverk can send new tests back for revision, retry code against the same locked tests, or try a bounded repair for a faulty locked test, but changing older tests through Amends requires your approval.</desc>
+<defs>
+      <style>#final-retries-root { color: #f1f5f9; }
+      #final-retries-root figure { margin:0 }
+      #final-retries-root .scroll { overflow-x:auto;border:1px solid #334155;border-radius:10px }
+      #final-retries-root .scroll:focus-visible { outline:2px solid #67e8f9 }
+      #final-retries-root figcaption { margin-top:12px;color:#cbd5e1 }
+      #final-retries-root .node { fill:#0f172a;stroke:#94a3b8;stroke-width:1.5 }
+      #final-retries-root .approval { stroke:#fbbf24;fill:#302513 }
+      #final-retries-root .heading { fill:#f1f5f9;font-size:16px;font-weight:650 }
+      #final-retries-root .label { fill:#f1f5f9;text-anchor:middle;font-size:14px;font-weight:600 }
+      #final-retries-root .edge-label { fill:#fbbf24;font-size:11px;font-family:monospace }
+      #final-retries-root .edge { fill:none;stroke:#cbd5e1;stroke-width:1.5;marker-end:url(#final-retries-retries-arrow) }</style><marker id="final-retries-retries-arrow" viewBox="0 0 8 8" markerWidth="7" markerHeight="7" refX="8" refY="4" orient="auto"><path d="M0 0L8 4L0 8Z" fill="#cbd5e1"/></marker></defs>
+<rect width="904" height="428" fill="#0b1222"/>
+<path d="M24 128H880 M24 220H880 M24 312H880" stroke="#334155"/>
+<g class="heading"><text x="28" y="31">New tests fail checks</text><text x="28" y="123">Locked tests fail after coding</text><text x="28" y="215">Coder reports a faulty locked test</text><text x="28" y="307">New spec changes an older rule (Amends)</text></g>
+<g class="edge"><path d="M400 75H504"/><path d="M400 167H504"/><path d="M400 259H504"/><path d="M400 363H504"/></g>
+<text class="edge-label" x="452" y="66" text-anchor="middle">CHECK AGAIN</text>
+<text class="edge-label" x="452" y="158" text-anchor="middle">RUN AGAIN</text>
+<text class="edge-label" x="452" y="250" text-anchor="middle">IF FIXED</text>
+<text class="edge-label" x="452" y="354" text-anchor="middle">IF YES</text>
+<g class="node">
+<rect x="28" y="48" width="372" height="54" rx="6"/><rect x="504" y="48" width="372" height="54" rx="6"/>
+<rect x="28" y="140" width="372" height="54" rx="6"/><rect x="504" y="140" width="372" height="54" rx="6"/>
+<rect x="28" y="232" width="372" height="54" rx="6"/><rect x="504" y="232" width="372" height="54" rx="6"/>
+<path class="approval" d="M214 324L400 363L214 402L28 363Z"/><rect x="504" y="336" width="372" height="54" rx="6"/>
+</g>
+<g class="label">
+<text x="214" y="80">Test agent revises the tests</text><text x="690" y="80">Smedverk rechecks before locking</text>
+<text x="214" y="172">Coding agent revises the app</text><text x="690" y="172">Smedverk runs the same tests</text>
+<text x="214" y="264">Test agent can try a repair</text><text x="690" y="264">Smedverk re-locks and retries coding</text>
+<text x="214" y="368">Do you approve?</text><text x="690" y="368">Smedverk updates the older locked tests</text>
+</g>
+</svg>
