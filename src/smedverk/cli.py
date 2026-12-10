@@ -33,6 +33,7 @@ import re
 import sys
 from pathlib import Path
 
+from .codex_agent import CodexReviewError, is_codex
 from .lint import lint, tag_counts
 from .pipeline import AUTHOR_MODEL, CODE_MODEL, REVIEW_MODEL, TEST_MODEL, check_tests, code_pipeline, review, spec_pipeline, tests_pipeline
 from .runner import CFG, REPO, SMEDVERK
@@ -80,6 +81,13 @@ def _print_findings(findings: list[dict]) -> None:
 
 
 def main() -> None:
+    try:
+        _main()
+    except CodexReviewError as exc:
+        sys.exit(str(exc))
+
+
+def _main() -> None:
     sys.stdout.reconfigure(line_buffering=True)
     p = argparse.ArgumentParser(prog="smedverk", description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = p.add_subparsers(dest="cmd", required=True)
@@ -298,7 +306,8 @@ def main() -> None:
     elif a.cmd == "review":
         path = _path(a.spec)
         verdict, rec = asyncio.run(review(path, a.model))
-        print(f"\n{verdict['verdict'].upper()} · ${rec.get('cost_usd') or 0:.3f} · {(rec.get('duration_ms') or 0) / 1000:.0f}s")
+        cost = "subscription (no estimate)" if is_codex(a.model) else f"${rec.get('cost_usd') or 0:.3f}"
+        print(f"\n{verdict['verdict'].upper()} · {cost} · {(rec.get('duration_ms') or 0) / 1000:.0f}s")
         _print_findings(verdict["findings"])
 
     elif a.cmd == "spec":
@@ -306,7 +315,8 @@ def main() -> None:
         if "<what the user can do" in path.read_text():
             sys.exit("Write the Goal and Out of scope first.")
         s = asyncio.run(spec_pipeline(path, a.model, a.review_model))
-        print(f"\n{s['final_verdict']} · {s['revisions']} revision(s) · ${s['cost_usd']:.3f} · {s['duration_s']:.0f}s · {s['criteria_by_tag']}")
+        cost_note = " (excludes Codex)" if is_codex(a.review_model) else ""
+        print(f"\n{s['final_verdict']} · {s['revisions']} revision(s) · ${s['cost_usd']:.3f}{cost_note} · {s['duration_s']:.0f}s · {s['criteria_by_tag']}")
         if s["open_findings"]:
             _print_findings(s["open_findings"])
         print(f"Review: git diff {path.relative_to(REPO)}  → set 'Status: approved' when happy")
@@ -316,7 +326,8 @@ def main() -> None:
         if "Status: approved" not in path.read_text():
             sys.exit("Spec must be approved first.")
         s = asyncio.run(tests_pipeline(path, a.model, a.review_model, a.review))
-        print(f"\n{s['final_verdict']} · {s['revisions']} revision(s) · ${s['cost_usd']:.3f} · {s['duration_s']:.0f}s")
+        cost_note = " (excludes Codex)" if is_codex(a.review_model) else ""
+        print(f"\n{s['final_verdict']} · {s['revisions']} revision(s) · ${s['cost_usd']:.3f}{cost_note} · {s['duration_s']:.0f}s")
         if s["passing_vs_stubs"]:
             print(f"  pass against stubs (check these are 'must not happen' tests): {s['passing_vs_stubs']}")
         if s["open_findings"]:
@@ -325,7 +336,8 @@ def main() -> None:
 
     elif a.cmd == "code":
         s = asyncio.run(code_pipeline(_path(a.spec), a.model, a.review_model, a.review))
-        print(f"\n{s['final_verdict']} · {s['revisions']} revision(s) · ${s['cost_usd']:.3f} · {s['duration_s']:.0f}s · {len(s['changed_files'])} file(s)")
+        cost_note = " (excludes Codex)" if is_codex(a.review_model) else ""
+        print(f"\n{s['final_verdict']} · {s['revisions']} revision(s) · ${s['cost_usd']:.3f}{cost_note} · {s['duration_s']:.0f}s · {len(s['changed_files'])} file(s)")
         if s["open_findings"]:
             _print_findings(s["open_findings"])
         print("Review: git diff app/ gradle/  → commit and open the PR yourself")

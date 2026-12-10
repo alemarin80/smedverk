@@ -3,8 +3,8 @@
   "id": "E01",
   "date": "2026-11-02",
   "commits": [
-   "702efc9",
-   "1a43a7c"
+   "6191c40",
+   "11b6bab"
   ],
   "at": "2026-11-02T14:41:06+01:00",
   "title": "`amend`: amended criteria count as covered; empty test files are deleted",
@@ -18,7 +18,7 @@
   "id": "E02",
   "date": "2026-11-02",
   "commits": [
-   "828c3f6"
+   "0c237cc"
   ],
   "at": "2026-11-02T16:25:41+01:00",
   "title": "State folders are created on the first run in a new product",
@@ -30,7 +30,7 @@
   "id": "E03",
   "date": "2026-11-02",
   "commits": [
-   "c54b3d6"
+   "e6c36b5"
   ],
   "at": "2026-11-02T16:35:34+01:00",
   "title": "`smedverk defer`: move a blocking criterion to the product TODO",
@@ -44,7 +44,7 @@
   "id": "E04",
   "date": "2026-11-02",
   "commits": [
-   "2cf77c4"
+   "88e0595"
   ],
   "at": "2026-11-02T21:34:39+01:00",
   "title": "Lint: decisions made before the spec stage must survive its rewrites",
@@ -58,7 +58,7 @@
   "id": "E05",
   "date": "2026-11-02",
   "commits": [
-   "27d9166"
+   "2552c0b"
   ],
   "at": "2026-11-03T09:09:19+01:00",
   "title": "`smedverk eval run` and `eval compare`: same ticket, different models",
@@ -70,7 +70,7 @@
   "id": "E06",
   "date": "2026-11-03",
   "commits": [
-   "c71e202"
+   "778bf3b"
   ],
   "at": "2026-11-03T09:28:38+01:00",
   "title": "Spec stage default model: Opus to Sonnet",
@@ -84,7 +84,7 @@
   "id": "E07",
   "date": "2026-11-10",
   "commits": [
-   "fec0d16"
+   "dcfd315"
   ],
   "at": "2026-11-10T10:53:02+01:00",
   "title": "Effort per stage in `[effort]` of `smedverk.toml`: `medium` for test, code and code/test reviews, `high` kept for spec stages; a retry after failed checks escalates to `high`",
@@ -99,7 +99,7 @@
   "id": "E08",
   "date": "2026-11-10",
   "commits": [
-   "370a359"
+   "549e0fa"
   ],
   "at": "2026-11-10T11:27:41+01:00",
   "title": "Test reviewer off by default; the free checks are the gate, `--review` turns it on",
@@ -113,7 +113,7 @@
   "id": "E09",
   "date": "2026-11-10",
   "commits": [
-   "168c27d"
+   "23643a6"
   ],
   "at": "2026-11-10T11:43:01+01:00",
   "title": "`prepare` commands in `[code]` run before the code stage",
@@ -127,7 +127,7 @@
   "id": "E10",
   "date": "2026-11-10",
   "commits": [
-   "c95986e"
+   "1fd8c8a"
   ],
   "at": "2026-11-10T11:48:42+01:00",
   "title": "Spec review capped at one round (`SPEC_REVIEW_ROUNDS = 1`), no polish pass on specs (`SPEC_POLISH = False`). After the one review, a revision is checked by the free lint only. Minor findings stay listed as open findings",
@@ -141,7 +141,7 @@
   "id": "E11",
   "date": "2026-11-10",
   "commits": [
-   "e2c12c4"
+   "75a370c"
   ],
   "at": "2026-11-10T11:49:39+01:00",
   "title": "Spec size cap of 10 criteria (`max_criteria` in `[product]`, 0 = off): the spec prompt tells the author to aim for at most 10 (and recommend deferrals as an open question), and a spec above the cap gets a non-blocking note suggesting `smedverk defer`. Not a lint error, so it never triggers a paid revision",
@@ -155,7 +155,7 @@
   "id": "E12",
   "date": "2026-11-10",
   "commits": [
-   "f42bc45"
+   "778bc4d"
   ],
   "at": "2026-11-10T12:36:42+01:00",
   "title": "Spec prompt: read first, write the whole file once, at most one Edit per problem area when revising, no re-read after writing (new `## Working efficiently` section; changes `prompt_sha` of the spec stage)",
@@ -169,7 +169,7 @@
   "id": "E13",
   "date": "2026-11-10",
   "commits": [
-   "d2b84ec"
+   "634ac78"
   ],
   "at": "2026-11-10T12:38:40+01:00",
   "title": "Test and code prompts: Working efficiently section (whole-file writes, run_tests once after everything is written)",
@@ -184,7 +184,7 @@
   "id": "E14",
   "date": "2026-11-10",
   "commits": [
-   "8742c3e"
+   "c97a868"
   ],
   "at": "2026-11-10T13:00:16+01:00",
   "title": "Decision card at every human stop",
@@ -197,7 +197,7 @@
   "id": "E15",
   "date": "2026-11-10",
   "commits": [
-   "2aa6045"
+   "9add9f7"
   ],
   "at": "2026-11-10T13:00:16+01:00",
   "title": "auto_approve_up_to: small clean specs skip the approval stop (off by default)",
@@ -210,7 +210,7 @@
   "id": "E16",
   "date": "2026-11-10",
   "commits": [
-   "7930740"
+   "6381ad0"
   ],
   "at": "2026-11-10T13:00:16+01:00",
   "title": "Spec prompt: decide detail questions itself, fewer open questions",
@@ -223,7 +223,7 @@
   "id": "E17",
   "date": "2026-11-10",
   "commits": [
-   "5ab0fb7"
+   "d8e3ca8"
   ],
   "at": "2026-11-10T13:25:36+01:00",
   "title": "Automatic test fix round when the coder is blocked by a locked test",
@@ -236,7 +236,7 @@
   "id": "E18",
   "date": "2026-11-10",
   "commits": [
-   "ba59094"
+   "7a86e33"
   ],
   "at": "2026-11-10T15:54:02+01:00",
   "title": "Spec prompt: amending specs restate what the old criterion still says",
@@ -249,7 +249,7 @@
   "id": "E19",
   "date": "2026-11-10",
   "commits": [
-   "50d48ae"
+   "e1be70d"
   ],
   "at": "2026-11-10T19:15:14+01:00",
   "title": "Narrow amends with a test-name filter",
@@ -262,7 +262,7 @@
   "id": "E20",
   "date": "2026-11-10",
   "commits": [
-   "8f075b1"
+   "d4c8dfa"
   ],
   "at": "2026-11-10T19:17:29+01:00",
   "title": "Autopilot: build [auto] TODO items within a daily budget",
@@ -275,7 +275,7 @@
   "id": "E21",
   "date": "2026-11-11",
   "commits": [
-   "107a452"
+   "2db9ae0"
   ],
   "at": "2026-11-11T12:28:53+01:00",
   "title": "install-watch: install newest APKs automatically when the phone appears",
@@ -288,7 +288,7 @@
   "id": "E22",
   "date": "2026-11-11",
   "commits": [
-   "4de5a14"
+   "018dcc8"
   ],
   "at": "2026-11-11T18:07:55+01:00",
   "title": "Stop Gradle daemons after each run to avoid memory starvation",
@@ -376,7 +376,7 @@
   "id": "E28",
   "date": "2026-11-19",
   "commits": [
-   "e04e671"
+   "9d93c1c"
   ],
   "at": "2026-11-19T17:34:23+01:00",
   "title": "amend warns about surviving locked tests that mention labels of the tests it removes; amend --plan",
@@ -391,7 +391,7 @@
   "id": "E29",
   "date": "2026-11-19",
   "commits": [
-   "93c7803"
+   "331ac05"
   ],
   "at": "2026-11-19T17:34:38+01:00",
   "title": "init scaffolds the default Robolectric window for gradle products",
@@ -406,7 +406,7 @@
   "id": "E30",
   "date": "2026-11-19",
   "commits": [
-   "eb26f83"
+   "def98be"
   ],
   "at": "2026-11-19T17:34:59+01:00",
   "title": "cost --outliers: stage runs with far more turns than the median of their stage",
@@ -433,7 +433,7 @@
   "id": "E32",
   "date": "2026-11-19",
   "commits": [
-   "799f2c6"
+   "d3ac78b"
   ],
   "at": "2026-11-19T17:59:28+01:00",
   "title": "Code stage: same run_tests filter refused after 4 runs per stage (max_same_test_runs); coder told to report BLOCKED",
@@ -447,7 +447,7 @@
   "id": "E33",
   "date": "2026-11-19",
   "commits": [
-   "3d957b3"
+   "089fc1c"
   ],
   "at": "2026-11-19T18:11:32+01:00",
   "title": "Amend size note: non-blocking note when an Amends list removes more than max_amended_tests (15) locked tests",
@@ -462,7 +462,7 @@
   "id": "E34",
   "date": "2026-11-22",
   "commits": [
-   "86a6db6"
+   "bc78a34"
   ],
   "at": "2026-11-22T21:06:27+01:00",
   "title": "Code stage: at most 6 run_tests calls per stage under any filters (max_test_runs); coder told to report BLOCKED",
@@ -490,7 +490,7 @@
   "id": "E36",
   "date": "2026-11-23",
   "commits": [
-   "ca05059"
+   "a30584a"
   ],
   "at": "2026-11-23T08:00:00+01:00",
   "title": "smedverk fix: re-lock a spec's tests after a hand fix, no agent run",
@@ -505,7 +505,7 @@
   "id": "E37",
   "date": "2026-11-23",
   "commits": [
-   "5fe9e02"
+   "13631d9"
   ],
   "at": "2026-11-23T09:00:00+01:00",
   "title": "Preflight: name older specs with locked tests that a new spec mentions without an Amends line",
@@ -521,7 +521,7 @@
   "id": "E38",
   "date": "2026-11-24",
   "commits": [
-   "99d57f4"
+   "5697574"
   ],
   "at": "2026-11-24T11:00:00+01:00",
   "title": "smedverk device-check: run a product's phone-check script over the cable",
@@ -534,7 +534,7 @@
   "id": "E39",
   "date": "2026-11-15",
   "commits": [
-   "ec96a2c"
+   "4094b4a"
   ],
   "at": "2026-11-15T22:43:32+01:00",
   "title": "Gemini backend: a model named gemini-* runs a stage on the Gemini API with our own agent loop",
@@ -546,7 +546,7 @@
   "id": "E40",
   "date": "2026-11-29",
   "commits": [
-   "508ac61"
+   "e94473c"
   ],
   "at": "2026-11-29T18:08:09+01:00",
   "title": "A last line BLOCKED: none (or empty, no, n/a, nothing) no longer counts as blocked; the code prompt says to write no BLOCKED line",
@@ -560,7 +560,7 @@
   "id": "E41",
   "date": "2026-12-01",
   "commits": [
-   "ac1352e"
+   "b7a2e87"
   ],
   "at": "2026-12-01T10:46:57+01:00",
   "title": "Five stage prompts read the product's AGENTS.md first and fall back to CLAUDE.md when it is absent",
@@ -571,5 +571,15 @@
   ],
   "expected": "gives Claude and Gemini stages the shared rules through an explicit file read. After a product consolidates its instructions, less duplicate context may lower input tokens. Until then, Claude may also load the full CLAUDE.md and use more tokens",
   "measured": "not yet measured. 2026-12-01: the installed Claude Agent SDK (CLI 2.1.325) expands a one-line `@AGENTS.md` import and also loads `AGENTS.md` when there is no `CLAUDE.md`, so a stage that also reads the file carries the rules twice. Next: compare input and cache-read tokens and cost for comparable stages"
+ },
+ {
+  "id": "E42",
+  "date": "2026-12-10",
+  "commits": [],
+  "at": "",
+  "title": "Optional read-only Codex CLI reviewer using ChatGPT sign-in",
+  "stages": [],
+  "expected": "keeps review available when Claude quota runs out without switching to a per-token API",
+  "measured": "not yet measured for quality or cost; live spec, test, and code reviews returned file-specific findings on one completed Sindri change"
  }
 ]

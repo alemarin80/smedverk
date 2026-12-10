@@ -19,7 +19,7 @@ from claude_agent_sdk import (
     query,
 )
 
-from . import config, gemini_agent
+from . import codex_agent, config, gemini_agent
 
 SMEDVERK = Path(__file__).resolve().parents[2]      # the factory
 REPO = config.find_product(SMEDVERK)                # the product being built
@@ -183,6 +183,10 @@ async def _run_gemini(stage: Stage, task: str, model: str, effort: str, prompt_t
 
 
 async def run_stage(stage: Stage, task: str, model: str = DEFAULT_MODEL, cwd: Path = REPO, log_name: str = "", quiet: bool = False, retry: bool = False) -> dict:
+    use_codex = codex_agent.is_codex(model)
+    schema = stage.output_schema
+    if use_codex and (stage.name not in codex_agent.REVIEW_STAGES or stage.writable or stage.mcp_servers or not schema):
+        raise codex_agent.CodexReviewError("Codex is supported for read-only review stages only.")
     effort = stage.effort or CFG.effort_for(stage.name, retry)
     prompt_text = stage.system_prompt
     started = dt.datetime.now(dt.timezone.utc)
@@ -195,7 +199,9 @@ async def run_stage(stage: Stage, task: str, model: str = DEFAULT_MODEL, cwd: Pa
         tool_calls.append(f"{name} {arg}".strip())
         print(f"  [{stage.name}] {name.replace('mcp__smedverk__', '')} {arg}")
 
-    if gemini_agent.is_gemini(model):
+    if use_codex and schema:
+        result = await codex_agent.run_review(f"{prompt_text}\n\n{task}", schema, cwd, model)
+    elif gemini_agent.is_gemini(model):
         result = await _run_gemini(stage, task, model, effort, prompt_text, cwd, quiet, note_tool, guard)
     else:
         result = await _run_claude(stage, task, model, effort, prompt_text, cwd, quiet, note_tool, guard)
@@ -213,6 +219,8 @@ async def run_stage(stage: Stage, task: str, model: str = DEFAULT_MODEL, cwd: Pa
         "refused_test_runs": guard.refused,
         **stage.extra,
     }
+    if use_codex:
+        record["billing"] = "subscription"
     if result:
         record |= {
             "ok": not result.is_error,
@@ -226,11 +234,15 @@ async def run_stage(stage: Stage, task: str, model: str = DEFAULT_MODEL, cwd: Pa
             "structured_output": result.structured_output,
             "result_text": (result.result or "")[:4000],
         }
-    if result:
+    if use_codex and result:
+        print(f"  [{stage.name}] Codex: {result.subtype} · subscription (cost not estimated)")
+    elif result:
         from .cost import tokens_line
         note = "" if gemini_agent.is_gemini(model) else " (API-equivalent)"  # Claude runs use the login, Gemini bills for real
         print(f"  [{stage.name}] done · ${result.total_cost_usd or 0:.2f}{note} · {tokens_line(result.usage)}")
     RUNS.mkdir(parents=True, exist_ok=True)
     out = RUNS / f"{started:%Y%m%d-%H%M%S}-{stage.name}{('-' + log_name) if log_name else ''}.json"
     out.write_text(dump_json(record))
+    if use_codex and result and result.is_error:
+        raise codex_agent.CodexReviewError(f"{stage.name}: Codex review failed: {result.result}")
     return record

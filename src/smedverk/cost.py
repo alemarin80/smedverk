@@ -28,6 +28,8 @@ def per_spec(runs: list[dict], by_model: bool = False) -> dict[str, dict[str, fl
     """{spec: {stage: usd, ...}} (runs without a spec go under '-'); by_model labels stages like 'test (sonnet)'."""
     out: dict[str, dict[str, float]] = defaultdict(lambda: defaultdict(float))
     for r in runs:
+        if r.get("billing") == "subscription" and r.get("cost_usd") is None:
+            continue
         label = r["stage"]
         if by_model and r.get("model"):
             label += f" ({r['model'] if r['model'].startswith('gemini') else r['model'].split('-')[1]})"
@@ -39,7 +41,8 @@ def estimate(runs: list[dict], stages: list[str]) -> float | None:
     """Median past cost of each stage, summed; None if any stage has no history."""
     total = 0.0
     for st in stages:
-        costs = [r.get("cost_usd") or 0 for r in runs if r["stage"] == st and r.get("ok", True)]
+        costs = [r.get("cost_usd") or 0 for r in runs if r["stage"] == st and r.get("ok", True)
+                 and not (r.get("billing") == "subscription" and r.get("cost_usd") is None)]
         if not costs:
             return None
         total += statistics.median(costs)
@@ -49,12 +52,19 @@ def estimate(runs: list[dict], stages: list[str]) -> float | None:
 def report(spec: str | None = None) -> str:
     runs = load_runs()
     rows = per_spec(runs, by_model=True)
+    unpriced: dict[str, int] = defaultdict(int)
+    for r in runs:
+        if r.get("billing") == "subscription" and r.get("cost_usd") is None:
+            unpriced[r.get("spec", "-")] += 1
     lines = []
-    for name in sorted(rows):
+    for name in sorted(rows.keys() | unpriced.keys()):
         if spec and name != spec:
             continue
-        stages = ", ".join(f"{st} ${c:.2f}" for st, c in sorted(rows[name].items()))
-        lines.append(f"{name:36} ${sum(rows[name].values()):6.2f}   {stages}")
+        parts = [f"{st} ${c:.2f}" for st, c in sorted(rows.get(name, {}).items())]
+        if unpriced.get(name):
+            parts.append(f"{unpriced[name]} subscription run(s), cost not estimated")
+        total = f"${sum(rows[name].values()):6.2f}" if name in rows else "      —"
+        lines.append(f"{name:36} {total}   {', '.join(parts)}")
     return "\n".join(lines) or "no runs logged yet"
 
 
@@ -84,7 +94,8 @@ def outliers_report(factor: float = 2.0) -> str:
     lines = [f"{'turns':>5} {'median':>6}  {'stage':12} {'spec':38} {'model':>8} {'effort':>6} {'retry':>5} {'cost':>6}"]
     for r in rows:
         model = (r.get("model") or "-").split("-")[1] if "-" in (r.get("model") or "") else (r.get("model") or "-")
+        amount = "     —" if r.get("billing") == "subscription" and r.get("cost_usd") is None else f"${r.get('cost_usd') or 0:>5.2f}"
         lines.append(f"{r['num_turns']:>5} {r['median_turns']:>6g}  {r['stage']:12} {str(r.get('spec', '-')):38} {model:>8} {str(r.get('effort') or '-'):>6} "
-                     f"{str(r.get('retry') or '-'):>5} ${r.get('cost_usd') or 0:>5.2f}")
+                     f"{str(r.get('retry') or '-'):>5} {amount}")
     lines.append("Open the log of the top rows in runs/ (tool_calls) to see what the turns went on: repeated edits, test runs of one failing test, reads.")
     return "\n".join(lines)

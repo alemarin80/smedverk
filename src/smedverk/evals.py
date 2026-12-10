@@ -212,6 +212,8 @@ def spec_rows() -> list[dict]:
                 continue
             if "pipeline" in d or "stage" not in d or not d.get("spec"):
                 continue
+            if d.get("billing") == "subscription" and d.get("cost_usd") is None:
+                continue
             s = by.setdefault(d["spec"], {"cost": 0.0, "stages": defaultdict(float), "turns": 0, "first": d.get("started_at") or ""})
             s["cost"] += d.get("cost_usd") or 0
             s["stages"][d["stage"]] += d.get("cost_usd") or 0
@@ -297,7 +299,7 @@ figure{{margin:1rem 0}}figcaption{{color:var(--ink2);font-size:13px}}svg{{width:
 .grid{{stroke:#8884}}.axis{{fill:var(--ink2);font-size:10px}}.chg{{stroke:var(--ink2);stroke-dasharray:4 3;stroke-width:1}}
 .ln{{fill:none;stroke:var(--s1);stroke-width:2}}.pt{{fill:var(--s1)}}.pt.fail{{fill:var(--bad)}}</style>
 <h1>Smedverk metrics</h1>
-<p>{len(rs)} pipeline runs · {len(tickets())} frozen tickets (❄). $ are API-equivalent estimates.</p>
+<p>{len(rs)} pipeline runs · {len(tickets())} frozen tickets (❄). Dollar totals include recorded charges and API-equivalent estimates; Codex subscription reviews have no estimate and are excluded.</p>
 <h2>All specs</h2>
 {lead}
 {spec_cost_chart(specs, changes)}
