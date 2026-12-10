@@ -7,8 +7,8 @@ A TODO item opts in by carrying the marker and the two human-owned sections of i
       - Out of scope: Charts. Editing old entries.
 
 Autopilot writes the draft spec from those two lines, runs the factory, and approves the spec by itself only when it is
-small (<= approve_up_to criteria), has no open questions and amends nothing. It never installs on the phone, never
-pushes, and stops before a run that would pass the day's budget. Everything that needs a human is collected into one
+small (<= approve_up_to criteria), has no open questions and amends nothing. After a build it installs the new APK on a
+connected phone, never pushes, and stops before a run that would pass the day's budget. Everything that needs a human is collected into one
 summary (and a notification at the end).
 """
 from __future__ import annotations
@@ -198,5 +198,5 @@ def format_summary(r: dict, budget: float) -> str:
         lines.append(f"Stopped: {r['stopped']}")
     if not any(r[k] for k in ("built", "waiting", "skipped")) and not r["stopped"]:
         lines.append("Nothing marked [auto] in TODO.md.")
-    lines.append("Never done by autopilot: phone install, push, spec approval with open questions or amends.")
+    lines.append("Never done by autopilot: push, spec approval with open questions or amends.")
     return "\n".join(lines)

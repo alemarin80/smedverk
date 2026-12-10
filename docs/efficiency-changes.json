@@ -575,8 +575,10 @@
  {
   "id": "E42",
   "date": "2026-12-10",
-  "commits": [],
-  "at": "",
+  "commits": [
+   "741a1c3"
+  ],
+  "at": "2026-12-10T22:03:55+01:00",
   "title": "Optional read-only Codex CLI reviewer using ChatGPT sign-in",
   "stages": [],
   "expected": "keeps review available when Claude quota runs out without switching to a per-token API",

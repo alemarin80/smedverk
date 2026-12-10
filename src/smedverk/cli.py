@@ -103,7 +103,7 @@ def _main() -> None:
     ru.add_argument("--yes", action="store_true", help="approve the spec automatically (for small changes)")
     ru.add_argument("--review", action=argparse.BooleanOptionalAction, default=None)
     ru.add_argument("--model", help="model for the test and coder stages (default: Sonnet)")
-    ru.add_argument("--spec-model", help="model for the spec stage (default: Opus); e.g. claude-sonnet-5-5 to compare cost")
+    ru.add_argument("--spec-model", help="model for the spec stage (default: Sonnet); e.g. claude-opus-5-5 to compare cost")
     ru.add_argument("--no-commit", action="store_true", help="leave the result uncommitted")
     ru.add_argument("--no-install", action="store_true", help="don't install the app on the phone at the end")
     ru.add_argument("--push", action="store_true", help="also push the feature branch to origin (never automatic)")

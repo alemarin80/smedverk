@@ -21,10 +21,9 @@ Off by default. Nothing connects anywhere until you create the config file below
 - Only while `smedverk listen` is running on an awake computer with internet. It asks Telegram every 30 seconds.
 - If the computer is off or asleep, Telegram holds your message (about a day) and `listen` picks it up on the next start.
 - Always-on use needs a machine that never sleeps (a small server or cloud machine).
-- Teams is different: it must push each message to a public web address, so it needs an always-on server and IT approval. Not built.
 
 ## Safety
 - Only your user id is ever read; everyone else is ignored.
 - The bot polls Telegram from your computer, so no public server or open port is needed.
-- Every build uses your quota. Check the rules that apply to your computer and quota before using a personal chat app for work.
+- Every build uses your quota.
 - The token is a secret: keep it out of the repo (it lives under `~/.config`).
