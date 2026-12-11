@@ -1,0 +1,73 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 904 336" font-family="Geist, system-ui, sans-serif" role="img" aria-labelledby="workflow-title workflow-desc" id="workflow-root">
+<title id="workflow-title">From request to app</title>
+<desc id="workflow-desc">You request a change and approve the spec; Smedverk starts the agents that write the spec, tests and code, locks the tests before coding and runs them afterward. Each agent revises up to twice when its checks fail, and a blocked coding agent sends one locked test back to the test agent for a fix.</desc>
+<defs>
+      <style>#workflow-root { color: #f1f5f9; }
+      #workflow-root .scroll { overflow-x:auto;border:1px solid #334155;border-radius:12px }
+      #workflow-root .scroll:focus-visible { outline:2px solid #22d3ee }
+      #workflow-root figure { margin:0 }
+      #workflow-root figcaption { margin-top:12px;color:#cbd5e1 }
+      #workflow-root .step { fill:#0f172a;stroke-width:1.5 }
+      #workflow-root .human { stroke:#22d3ee }
+      #workflow-root .agent { stroke:#94a3b8 }
+      #workflow-root .check { stroke:#34d399 }
+      #workflow-root .lock { stroke:#34d399 }
+      #workflow-root .edge { fill:none;stroke:#cbd5e1;stroke-width:1.5;marker-end:url(#workflow-arrow) }
+      #workflow-root .blocked { fill:none;stroke:#34d399;stroke-width:1.5;marker-end:url(#workflow-arrow-green) }
+      #workflow-root .labels { fill:#f1f5f9;font-size:14px;font-weight:600;text-anchor:middle }
+      #workflow-root .sub { font-size:11px;font-weight:400;fill:#cbd5e1 }
+      #workflow-root .lane { font-size:13px;font-weight:700 }
+      #workflow-root .edge-label { font:11px 'Geist Mono',ui-monospace,monospace;text-anchor:middle;letter-spacing:.06em }
+      #workflow-root .mask { fill:#0b1222 }</style>
+<pattern id="workflow-grid" width="40" height="40" patternUnits="userSpaceOnUse"><path d="M40 0H0V40" fill="none" stroke="#1e293b" stroke-width=".7"/></pattern>
+<marker id="workflow-arrow" viewBox="0 0 8 8" markerWidth="7" markerHeight="7" refX="8" refY="4" orient="auto"><path d="M0 0L8 4L0 8Z" fill="#cbd5e1"/></marker>
+<marker id="workflow-arrow-green" viewBox="0 0 8 8" markerWidth="7" markerHeight="7" refX="8" refY="4" orient="auto"><path d="M0 0L8 4L0 8Z" fill="#34d399"/></marker>
+</defs>
+<rect width="904" height="336" fill="#0b1222"/>
+<rect width="904" height="336" fill="url(#workflow-grid)"/>
+<rect x="16" y="104" width="872" height="220" rx="8" fill="#34d399" fill-opacity=".05" stroke="#34d399"/>
+<g class="lane">
+<text x="28" y="61" fill="#67e8f9">You</text>
+<text x="28" y="130" fill="#6ee7b7">Smedverk</text>
+</g>
+<g class="edge">
+<path d="M184 58H230Q238 58 238 66V164"/>
+<path d="M288 195H291Q299 195 299 187V66Q299 58 307 58H310"/>
+<path d="M410 58H452Q460 58 460 66V164"/>
+<path d="M510 195H528"/>
+<path d="M628 195H646"/>
+<path d="M746 195H764"/>
+<path d="M255 226V254Q255 262 247 262H229Q221 262 221 254V226"/>
+<path d="M578 226V254Q578 262 570 262H485Q477 262 477 254V226"/>
+<path d="M814 226V254Q814 262 806 262H721Q713 262 713 254V226"/>
+</g>
+<path class="blocked" d="M679 226V288Q679 296 671 296H451Q443 296 443 288V226"/>
+<rect class="mask" x="192" y="271" width="92" height="14"/>
+<rect class="mask" x="481" y="271" width="92" height="14"/>
+<rect class="mask" x="717" y="271" width="92" height="14"/>
+<rect class="mask" x="509" y="305" width="104" height="14"/>
+<text class="edge-label" x="238" y="282" fill="#cbd5e1">REVISE, MAX 2</text>
+<text class="edge-label" x="527" y="282" fill="#cbd5e1">REVISE, MAX 2</text>
+<text class="edge-label" x="763" y="282" fill="#cbd5e1">REVISE, MAX 2</text>
+<text class="edge-label" x="561" y="316" fill="#34d399">BLOCKED: 1 FIX</text>
+<rect class="step human" x="84" y="27" width="100" height="62" rx="6"/>
+<rect class="step agent" x="188" y="164" width="100" height="62" rx="6"/>
+<g transform="translate(229 169)"><g aria-hidden="true" fill="none" stroke="#cbd5e1" stroke-width="1.3" stroke-linecap="round"><rect x="2" y="5" width="14" height="10" rx="3"/><path d="M9 2v3M1 9v3m16-3v3"/><circle cx="6" cy="10" r=".65" fill="#cbd5e1"/><circle cx="12" cy="10" r=".65" fill="#cbd5e1"/></g></g>
+<rect class="step human" x="310" y="27" width="100" height="62" rx="6"/>
+<rect class="step agent" x="410" y="164" width="100" height="62" rx="6"/>
+<g transform="translate(451 169)"><g aria-hidden="true" fill="none" stroke="#cbd5e1" stroke-width="1.3" stroke-linecap="round"><rect x="2" y="5" width="14" height="10" rx="3"/><path d="M9 2v3M1 9v3m16-3v3"/><circle cx="6" cy="10" r=".65" fill="#cbd5e1"/><circle cx="12" cy="10" r=".65" fill="#cbd5e1"/></g></g>
+<rect class="step lock" x="528" y="164" width="100" height="62" rx="6"/>
+<rect class="step agent" x="646" y="164" width="100" height="62" rx="6"/>
+<g transform="translate(687 169)"><g aria-hidden="true" fill="none" stroke="#cbd5e1" stroke-width="1.3" stroke-linecap="round"><rect x="2" y="5" width="14" height="10" rx="3"/><path d="M9 2v3M1 9v3m16-3v3"/><circle cx="6" cy="10" r=".65" fill="#cbd5e1"/><circle cx="12" cy="10" r=".65" fill="#cbd5e1"/></g></g>
+<rect class="step check" x="764" y="164" width="100" height="62" rx="6"/>
+<g class="labels">
+<text x="134" y="54">Request<tspan x="134" dy="17">a change</tspan></text>
+<text x="238" y="202" style="font-size:12px">Spec agent<tspan class="sub" x="238" dy="17">Draft spec</tspan></text>
+<text x="360" y="54">Approve<tspan x="360" dy="17">the spec</tspan></text>
+<text x="460" y="202" style="font-size:12px">Test agent<tspan class="sub" x="460" dy="17">Write tests</tspan></text>
+<text x="578" y="190">Check and<tspan x="578" dy="17">lock tests</tspan></text>
+<text x="696" y="202" style="font-size:12px">Coding agent<tspan class="sub" x="696" dy="17">Write code</tspan></text>
+<text x="814" y="190">Run locked<tspan x="814" dy="17">tests</tspan></text>
+</g>
+</svg>
